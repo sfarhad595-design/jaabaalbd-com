@@ -1,21 +1,15 @@
 (function () {
   const H = 114, T = 9, DH = 84, SK = 5, $ = (i) => document.getElementById(i);
   // মাপ ইঞ্চিতে: x = ডান-দিকে (ছবির), z = নিচে (ছবির y)। উচ্চতা y।
-  const POLY = [[0, 28], [24, 28], [24, -18], [101, -18], [101, 0], [324, 0], [324, 143], [0, 143]];
+  const POLY = [[0, 161], [0, 46], [24, 46], [24, 0], [324, 0], [324, 143], [179, 143], [179, 110], [123, 110], [123, 161]];
   const WALLS = [ // [x1,z1,x2,z2, খোলা[[শুরু,দৈর্ঘ্য,ধরন,নাম]], নাম]
-    [0, 143, 0, 28, [[79, 36, 'door', 'অফিস ১ দরজা']], 'বাম দেয়াল'],
-    [0, 28, 24, 28, [], 'ঢোকা দেয়াল'],
-    [24, 28, 24, -18, [[10, 36, 'door', 'অফিস ২ দরজা']], 'অফিস ২ দেয়াল'],
-    [24, -18, 101, -18, [], 'দেয়াল'],
-    [101, -18, 101, 0, [], 'ধাপ'],
-    [101, 0, 193, 0, [[29, 42, 'door', 'মেইন দরজা']], 'মেইন দেয়াল'],
-    [209, 0, 324, 0, [], 'দেয়াল'],
+    [0, 161, 0, 46, [[79, 36, 'door', 'অফিস ১ দরজা']], 'বাম দেয়াল'],
+    [0, 46, 24, 46, [], 'ভেতরে ঢোকা দেয়াল'],
+    [24, 46, 24, 0, [[10, 36, 'door', 'অফিস ২ দরজা']], 'অফিস ২ দেয়াল'],
+    [24, 0, 324, 0, [[106, 42, 'door', 'মেইন দরজা']], 'উপরের দেয়াল'],
     [324, 0, 324, 143, [[0, 36, 'door', 'বেডরুম দরজা']], 'ডান দেয়াল'],
-    [324, 143, 241, 143, [], 'কিচেন দেয়াল'],
-    [241, 143, 212, 143, [[0, 29, 'door', 'কিচেন দরজা']], ''],
-    [212, 143, 123, 143, [], 'ওয়াশরুমের পাশের দেয়াল'],
-    [123, 143, 35, 143, [[0, 88, 'glass', 'থাই গ্লাস']], ''],
-    [35, 143, 0, 143, [], 'দেয়াল']
+    [324, 143, 179, 143, [[83, 29, 'door', 'কিচেন দরজা']], 'কিচেন দেয়াল'],
+    [123, 161, 0, 161, [[0, 88, 'glass', 'থাই গ্লাস']], 'থাইয়ের পাশের দেয়াল']
   ];
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   const stage = $('stage'); stage.appendChild(renderer.domElement);
@@ -38,7 +32,7 @@
   // ছাদ (শেপ উল্টো দিকে)
   const ceil = new THREE.Mesh(flat(H), mk(0xf5f5f2, 0.9, { side: THREE.DoubleSide })); ceilG.add(ceil);
   // বিম (আন্দাজ)
-  box(223, 12, 9, mBeam, 212.5, H - 6, -4.5, 0, ceilG); box(77, 12, 9, mBeam, 62.5, H - 6, -22.5, 0, ceilG);
+  box(300, 12, 9, mBeam, 174, H - 6, -4.5, 0, ceilG);
   const lens = [];
   function addLabel(txt, x, y, z, col = '#fff', bg = 'rgba(20,20,20,.8)') {
     const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; const w = g.measureText(txt).width + 24; c.width = w; c.height = 52;
@@ -69,29 +63,31 @@
     seg(cur, L, 0, H, mWall); if (cur < L) { skLen += L - cur; const p = at((cur + L) / 2, -0.4, SK / 2); box(L - cur, SK, 0.8, mSk, p[0], p[1], p[2], ry, skirtG); }
     if (nm) { const q = at(L / 2, -22, 50); addLabel(nm + ' ' + Math.round(L) + '″', q[0], 6, q[2], '#fff'); }
   });
-  // খাঁজ/পিলার ১৬″ × ১২″
-  const pil = box(16, H, 12, mWall, 201, H / 2, 6); walls.push(pil); skLen += 16 + 24; [[201, 12.4, 16, 0.8, 0], [193.4, 6, 12, 0.8, 1], [208.6, 6, 12, 0.8, 1]].forEach(([x, z, l, th, r]) => box(r ? th : l, SK, r ? l : th, mSk, x, SK / 2, z, 0, skirtG));
-  // ওয়াশরুম ব্লক ৫৬″×৬৫″ (ধূসর টাইলস)
-  const wr = box(56, H, 65, mTile, 151, H / 2, 110.5); walls.push(wr); addLabel('ওয়াশরুম ৫৬″ × ৬৫″', 151, H + 6, 110, '#cfe3ff');
-  box(1, 4, 40, mk(0xddd, 0.3), 122, 33, 120); box(14, 3, 16, mk(0xf4f4f4, 0.2), 118, 32, 120); box(1, 28, 20, mk(0xaabbd0, 0.1, { metalness: 0.6 }), 122.4, 56, 120);
-  [[123, 123 - 0.5], [179, 179 + 0.5]].forEach(() => {});
+  // খাঁজ/থাম ১২″ চওড়া × ১৬″ গভীর (আন্দাজ)
+  const pil = box(12, H, 16, mWall, 199, H / 2, 8); walls.push(pil); skLen += 12 + 32; [[199, 16.4, 12, 0.8, 0], [193.4, 8, 16, 0.8, 1], [204.6, 8, 16, 0.8, 1]].forEach(([x, z, l, th, r]) => box(r ? th : l, SK, r ? l : th, mSk, x, SK / 2, z, 0, skirtG));
+  // ওয়াশরুম ব্লক: ৫৬″ চওড়া, ৬৫″ গভীর (z ১১০ থেকে ১৭৫), থাইয়ের লাইন ছাড়িয়ে ১৪″ বাইরে
+  const wr = box(56, H, 65, mTile, 151, H / 2, 142.5); walls.push(wr); addLabel('ওয়াশরুম ৫৬″ × ৬৫″', 151, H + 6, 140, '#cfe3ff');
+  skLen += 33 + 51; box(1, 4, 40, mk(0xddd, 0.3), 122, 33, 135); box(14, 3, 16, mk(0xf4f4f4, 0.2), 117, 32, 135); box(1, 28, 20, mk(0xaabbd0, 0.1, { metalness: 0.6 }), 122.4, 56, 135);
+  addLabel('পূর্ব দিকের দেয়াল ৩৩″', 179.5, 70, 126, '#cfe3ff'); addLabel('থাই দিকের দেয়াল ৬৫″ (১৪″ বাইরে)', 123, 70, 170, '#cfe3ff');
   // তুলনা: ঢোকার দরজার সাজ
   addLabel('ঢোকার দিক ↓', 151, 140, -40, '#7fb2ff');
   // মেঝের মাপের রেখা ২৪০″
-  const lm = new THREE.Mesh(new THREE.BoxGeometry(240, 0.6, 3), mk(0x2f6cf0, 0.5, { emissive: 0x2f6cf0, emissiveIntensity: 0.6 })); lm.position.set(120, 0.5, 150); scene.add(lm); addLabel('১২ টাইল = ২৪০″ (২০ ফিট)', 120, 6, 162, '#9ec1ff');
+  const lm = new THREE.Mesh(new THREE.BoxGeometry(240, 0.6, 3), mk(0x2f6cf0, 0.5, { emissive: 0x2f6cf0, emissiveIntensity: 0.6 })); lm.position.set(120, 0.5, 150); scene.add(lm); addLabel('১২ টাইল = ২৪০″ (২০ ফিট)', 120, 6, 154, '#9ec1ff');
   // গ্রিড লাইন ২০″
   const gm = new THREE.LineBasicMaterial({ color: 0x9a9a95, transparent: true, opacity: 0.35 }); const pts = [];
-  for (let x = 0; x <= 324; x += 20) pts.push(new THREE.Vector3(x, 0.3, 0), new THREE.Vector3(x, 0.3, 143));
-  for (let z = 0; z <= 143; z += 20) pts.push(new THREE.Vector3(0, 0.3, z), new THREE.Vector3(324, 0.3, z)); gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gm));
+  const zmax = (x) => (x < 123 ? 161 : x < 179 ? 110 : 143), xmin = (z) => (z < 46 ? 24 : 0);
+  for (let x = 0; x <= 324; x += 20) pts.push(new THREE.Vector3(x, 0.3, x < 24 ? 46 : 0), new THREE.Vector3(x, 0.3, zmax(x)));
+  for (let z = 0; z <= 161; z += 20) { const a1 = xmin(z), b1 = z <= 110 ? 324 : z <= 143 ? 324 : 123; if (z > 110 && z <= 143) { pts.push(new THREE.Vector3(a1, 0.3, z), new THREE.Vector3(123, 0.3, z), new THREE.Vector3(179, 0.3, z), new THREE.Vector3(324, 0.3, z)); } else pts.push(new THREE.Vector3(a1, 0.3, z), new THREE.Vector3(b1, 0.3, z)); }
+  gridG.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), gm));
   // হিসাব
   let a = 0; for (let i = 0; i < POLY.length; i++) { const p = POLY[i], q = POLY[(i + 1) % POLY.length]; a += p[0] * q[1] - q[0] * p[1]; } a = Math.abs(a) / 2;
-  const floorA = a - 56 * 65 - 16 * 12, sf = floorA / 144, tiles = floorA / 400, wallA = (wallLen * H - openArea) / 144;
+  const floorA = a - 12 * 16, sf = floorA / 144, tiles = floorA / 400, wallA = (wallLen * H - openArea) / 144;
   const f1 = (n, d = 1) => n.toLocaleString('bn-BD', { maximumFractionDigits: d });
-  $('areas').innerHTML = [['মোট মেঝে', f1(sf) + ' বর্গফুট'], ['২০″ টাইল লাগে', '≈ ' + f1(tiles, 0) + ' টা (+১০% = ' + f1(tiles * 1.1, 0) + ')'], ['ঘরের মাপ (প্রায়)', '২৭ ফিট × ১১.৯ ফিট'], ['দেয়ালের মোট লম্বা', f1(wallLen / 12) + ' ফিট'], ['দেয়ালের ক্ষেত্রফল', f1(wallA, 0) + ' বর্গফুট'], ['৫″ স্কার্টিং লম্বা', f1(skLen / 12) + ' ফিট'], ['স্কার্টিং টাইল (২০″ লম্বা)', '≈ ' + f1(skLen / 20, 0) + ' টা']].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('areas').innerHTML = [['মোট মেঝে', f1(sf) + ' বর্গফুট'], ['২০″ টাইল লাগে', '≈ ' + f1(tiles, 0) + ' টা (+১০% = ' + f1(tiles * 1.1, 0) + ')'], ['ঘরের মাপ (প্রায়)', '২৭ ফিট × ১১.৯–১৩.৪ ফিট'], ['দেয়ালের মোট লম্বা', f1(wallLen / 12) + ' ফিট'], ['দেয়ালের ক্ষেত্রফল', f1(wallA, 0) + ' বর্গফুট'], ['৫″ স্কার্টিং লম্বা', f1(skLen / 12) + ' ফিট'], ['স্কার্টিং টাইল (২০″ লম্বা)', '≈ ' + f1(skLen / 20, 0) + ' টা']].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   $('walls').innerHTML = doors.map((d) => `<tr><td>${d[0]}</td><td>${d[1]}″</td></tr>`).join('') + `<tr><td>ছাদের উচ্চতা (আন্দাজ)</td><td>${f1(H / 12)} ফিট</td></tr><tr><td>দরজার উচ্চতা (আন্দাজ)</td><td>৭ ফিট</td></tr>`;
-  $('guess').innerHTML = '• ছাদের বিম/লিন্টন: ছবি দেখে আন্দাজ (১২″ গভীর, ৯″ পুরু)<br>• ওয়াশরুমের বেসিন, আয়না ও দরজার জায়গা<br>• খাঁজের গভীরতা ১২″<br>• অফিস ২ এর ধাপ ১৮″ (আপনি ৬″ বলেছেন)<br>• ১২ টাইল পুরো ঘরের কতটুকু, তা এখনো নিশ্চিত নয়<br>• দরজার ওপাশের ঘর শুধু মেঝে দেখানো';
+  $('guess').innerHTML = '✔ ডান দেয়াল ১৪৩″ = ৩৬ + ১০৭<br>✔ বাম দেয়াল ১৬১″ = ৭৯ + ৩৬ + ১০ + ৩৬ (থাইয়ের পাশ ১৮″ বেশি)<br>✔ ওয়াশরুম: পূর্ব দিক ৩৩″, থাই দিক ৬৫″ (১৪″ বাইরে)<br>✔ উপরের দেয়াল সোজা: ৭৭+২৯+৪২+২১+১২+২১+৯৮ = ৩০০″ (২৪″ থেকে শুরু)<br>• ১১০″ দেয়াল আঁকায় ৯৮″ (খাঁজ ১২″ বাদ দিয়ে মেলাতে)<br>• ছাদের বিম/লিন্টন ছবি দেখে আন্দাজ<br>• ওয়াশরুমের বেসিন, আয়না, দরজার জায়গা আন্দাজ<br>• খাঁজ ১২″ × ১৬″ আন্দাজ';
   // ভিউ
-  const V = { orbit: [[-190, 330, 330], [162, 0, 70]], top: [[162, 520, 72], [162, 0, 71.6]], in: [[151, 64, 8], [162, 44, 120]], west: [[250, 70, 70], [0, 50, 40]], east: [[60, 70, 70], [324, 50, 60]] };
+  const V = { orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
   let cur = 'orbit';
   function setView(v) { cur = v; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v === 'in'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
   function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
