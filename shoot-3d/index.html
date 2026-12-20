@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>শ্যুট ব্যাকগ্রাউন্ড ৩D মডেল</title>
+<meta name="claude:search" content="An interactive 3D model of a small video-shoot corner: a plain cream wall turned into a styled studio background with a wood-slat panel, shelf, plant, warm pendant, fairy lights and a teal LED tube. A standing model in a black abaya and the key, fill and hair lights are shown. Switch before/after, orbit the room, or look through the camera with an 85mm lens and depth of field. Similar to a virtual set design or lighting-plan simulator.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121110;--panel:#1c1a18;--line:#34302b;--tx:#efe9df;--mut:#a69d90;--acc:#f0a54a;--teal:#33d6c6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:'Hind Siliguri',system-ui,sans-serif}
+#app{display:grid;grid-template-columns:1fr 340px;grid-template-rows:auto 1fr;height:100vh;height:100dvh}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0 8px 0 0;font-weight:700}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;color:var(--mut);border:0;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:#1a1209;font-weight:600}
+#stageWrap{position:relative;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0;min-width:0}
+#stage{position:relative;width:100%;height:100%}
+#stage canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;transform:translate(-50%,-100%);background:rgba(20,18,16,.86);border:1px solid var(--acc);color:var(--tx);font-size:12.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lbl b{color:var(--acc);margin-right:4px}
+#hud{position:absolute;left:12px;bottom:10px;font-size:12.5px;color:#ddd;background:rgba(0,0,0,.55);padding:5px 10px;border-radius:8px;pointer-events:none}
+#rec{position:absolute;right:14px;top:12px;font:600 13px/1 monospace;color:#ff5a4d;display:none;pointer-events:none;text-shadow:0 0 6px #000}
+#rec i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:b 1.2s infinite}
+@keyframes b{50%{opacity:.2}}
+aside{overflow:auto;padding:14px;border-left:1px solid var(--line);background:var(--panel)}
+aside h2{font-size:14px;margin:16px 0 8px;color:var(--acc);letter-spacing:.2px}
+aside h2:first-child{margin-top:0}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
+.row label{flex:1;cursor:pointer}
+.row input[type=range]{flex:1.4}
+.sw{width:11px;height:11px;border-radius:50%;flex:none}
+.card{background:#242120;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.55}
+.card b{color:var(--acc)}
+ul.tips{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6;color:#d9d2c6}
+ul.tips li{margin:4px 0}
+button.act{background:#2b2724;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;cursor:pointer}
+button.act.on{border-color:var(--acc);color:var(--acc)}
+#err{display:none;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:30px;background:#111;z-index:5}
+@media(max-width:860px){#app{grid-template-columns:1fr;grid-template-rows:auto 56vh auto;height:auto;min-height:100vh}header{grid-column:1}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🎬 শ্যুট ব্যাকগ্রাউন্ড · ৩D মডেল</h1>
+    <div class="seg" id="modeSeg"><button data-m="before">আগে (বর্তমান)</button><button data-m="after" class="on">পরে (ডিজাইন)</button></div>
+    <div class="seg" id="viewSeg">
+      <button data-v="orbit" class="on">ঘুরিয়ে দেখুন</button>
+      <button data-v="cam">ক্যামেরা ভিউ (FX30)</button>
+      <button data-v="top">উপর থেকে</button>
+      <button data-v="side">পাশ থেকে</button>
+    </div>
+  </header>
+  <div id="stageWrap">
+    <div id="stage"></div>
+    <div id="labels"></div>
+    <div id="rec"><i></i>REC 4K 25p</div>
+    <div id="hud"></div>
+    <div id="err"><div><h2>৩D দেখাতে WebGL লাগে</h2><p>এই ব্রাউজারে WebGL চালু নেই। Chrome বা Safari এর নতুন ভার্সনে খুলুন।</p></div></div>
+  </div>
+  <aside>
+    <h2>📷 ক্যামেরা ও লেন্স</h2>
+    <div class="row"><span>লেন্স</span>
+      <div class="seg" id="lensSeg"><button data-f="85" class="on">85mm</button><button data-f="50">50mm</button><button data-f="35">35mm</button></div></div>
+    <div class="row"><span style="min-width:105px">ক্যামেরা দূরত্ব</span><input type="range" id="dist" min="8" max="15" step="0.5" value="14"><span id="distV" style="min-width:42px;text-align:right">14 ft</span></div>
+    <div class="row"><span style="min-width:105px">মডেল–দেয়াল</span><input type="range" id="wall" min="3" max="9" step="0.5" value="6.5"><span id="wallV" style="min-width:42px;text-align:right">6.5 ft</span></div>
+    <div class="card" id="info"></div>
+    <div class="row" style="margin-top:8px"><label for="cine">🎞️ সিনেমাটিক ইফেক্ট (ব্লার + গ্লো)</label><input type="checkbox" id="cine" checked></div>
+
+    <h2>💡 লাইট অন/অফ</h2>
+    <div class="row"><span class="sw" style="background:#ffb347"></span><label for="L_key">A · Key (ক্যামেরার ডানে)</label><input type="checkbox" id="L_key" checked></div>
+    <div class="row"><span class="sw" style="background:#ddd"></span><label for="L_fill">B · Fill (বামে ফোমবোর্ড)</label><input type="checkbox" id="L_fill" checked></div>
+    <div class="row"><span class="sw" style="background:#6fb7ff"></span><label for="L_hair">C · Hair/Rim (পেছনে উঁচুতে)</label><input type="checkbox" id="L_hair" checked></div>
+    <div class="row"><span class="sw" style="background:var(--teal)"></span><label for="L_tube">D · টিল RGB টিউব</label><input type="checkbox" id="L_tube" checked></div>
+    <div class="row"><span class="sw" style="background:#ffd28a"></span><label for="L_warm">E · পেন্ডেন্ট + ফেয়ারি লাইট</label><input type="checkbox" id="L_warm" checked></div>
+    <div class="row"><span>Key জোর</span><input type="range" id="keyI" min="0.4" max="2" step="0.05" value="1.1"></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="act on" id="tgLabels">লেবেল</button>
+      <button class="act on" id="tgGuides">লাইট গাইড</button>
+      <button class="act" id="tgSway">মডেল স্থির</button>
+    </div>
+
+    <h2>🎯 কী দেখছেন</h2>
+    <ul class="tips">
+      <li><b style="color:var(--acc)">কাঠের স্ল্যাট প্যানেল</b> মডেলের পেছনে মাঝারি টোনের ব্যাকগ্রাউন্ড দেয়। কালো বোরকা গাঢ় দেয়ালে মিশে যায়, তাই পেছনটা কখনো কালো রাখবেন না।</li>
+      <li><b style="color:#6fb7ff">Hair/Rim light</b> কালো কাপড়ের কাঁধ ও মাথার কিনারায় সরু আলোর রেখা আনে। এতে মডেল ব্যাকগ্রাউন্ড থেকে আলাদা হয়।</li>
+      <li><b style="color:#ffb347">Key light</b> বড় সফটবক্স আর কাছে রাখলে কালো কাপড়ের ভাঁজ ও টেক্সচার ফোটে। দূরে বা ছোট হলে কাপড় চ্যাপ্টা দেখায়।</li>
+      <li>ক্যামেরা ভিউতে ব্যাকগ্রাউন্ড ঝাপসা (bokeh) হয়। ফেয়ারি লাইটগুলো গোল আলোর বলের মতো দেখাবে।</li>
+      <li><b>85mm এ ফুল-বডি আসবে না।</b> ২২ ফিট রুমে হাঁটু থেকে মাথা পর্যন্ত আসে। ফুল-বডি চাইলে 35mm বা 50mm নিন।</li>
+      <li>35mm এ রুমের পাশের অংশ দেখা যায়, তাই দরজা ও সুইচবোর্ড ঢাকতে হবে।</li>
+    </ul>
+    <p style="font-size:12px;color:var(--mut);margin-top:14px">এটা আনুমানিক ৩D মডেল। রঙ, আলো আর মাপ বাস্তবে একটু আলাদা হতে পারে। ফিটের হিসাবে আঁকা।</p>
+  </aside>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>
