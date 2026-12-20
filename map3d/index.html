@@ -14,10 +14,11 @@ label{display:block;cursor:pointer}table{width:100%;border-collapse:collapse}td{
 @media(max-width:800px){main{flex-direction:column}aside{width:100%;height:42%}}
 </style></head><body>
 <header><h1>🏠 ডাইনিং স্পেস · ৩D ম্যাপ</h1>
-<div class="seg" id="views"><button data-v="orbit" class="on">৩D ঘুরিয়ে দেখুন</button><button data-v="top">উপর থেকে</button><button data-v="in">ঢুকে ভেতরে</button><button data-v="west">অফিস দিক</button><button data-v="east">বেডরুম দিক</button></div></header>
+<div class="seg" id="views"><button data-v="studio">🎬 স্টুডিও</button><button data-v="orbit" class="on">৩D ঘুরিয়ে দেখুন</button><button data-v="top">উপর থেকে</button><button data-v="in">ঢুকে ভেতরে</button><button data-v="west">অফিস দিক</button><button data-v="east">বেডরুম দিক</button></div></header>
 <main><div id="stage"></div><aside>
 <div class="card"><h3>দেখানোর অপশন</h3>
-<label><input type="checkbox" id="cCeil"> ছাদ ও বিম দেখাও</label>
+<label><input type="checkbox" id="cStudio" checked> 🎬 স্টুডিও (পর্দা, লাইট, ক্যামেরা)</label>
+<label><input type="checkbox" id="cCeil" checked> ছাদ ও বিম দেখাও</label>
 <label><input type="checkbox" id="cBeam" checked> ছাদের বিম/লিন্টন (আন্দাজ)</label>
 <label><input type="checkbox" id="cSkirt" checked> ৫″ স্কার্টিং টাইলস</label>
 <label><input type="checkbox" id="cLab" checked> মাপের লেবেল</label>

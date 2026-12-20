@@ -8,7 +8,7 @@
     [24, 46, 24, 0, [[10, 36, 'door', 'অফিস ২ দরজা']], 'অফিস ২ দেয়াল'],
     [24, 0, 324, 0, [[106, 42, 'door', 'মেইন দরজা']], 'উপরের দেয়াল'],
     [324, 0, 324, 143, [[0, 36, 'door', 'বেডরুম দরজা']], 'ডান দেয়াল'],
-    [324, 143, 179, 143, [[83, 29, 'door', 'কিচেন দরজা']], 'কিচেন দেয়াল'],
+    [324, 143, 179, 143, [[112, 29, 'door', 'কিচেন দরজা']], 'কিচেন দেয়াল'],
     [123, 161, 0, 161, [[0, 88, 'glass', 'থাই গ্লাস']], 'থাইয়ের পাশের দেয়াল']
   ];
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.72;
@@ -30,12 +30,14 @@
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'); cx.fillStyle = '#f3f3f1'; cx.fillRect(0, 0, 256, 256); cx.strokeStyle = '#b9b9b4'; cx.lineWidth = 6; cx.strokeRect(0, 0, 256, 256);
   const ft = new THREE.CanvasTexture(cv); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(1 / 20, 1 / 20); ft.anisotropy = 8; ft.encoding = THREE.sRGBEncoding;
   const shp = new THREE.Shape(POLY.map((p) => new THREE.Vector2(p[0], p[1])));
-  function flat(y) { const g = new THREE.ShapeGeometry(shp), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), y, p.getY(i)); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const b = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = b; } g.computeVertexNormals(); return g; }
+  function flat(y, up = true) { const g = new THREE.ShapeGeometry(shp), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), y, p.getY(i)); const ix = g.index.array; if (up) for (let i = 0; i < ix.length; i += 3) { const b = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = b; } g.computeVertexNormals(); return g; }
   const floor = new THREE.Mesh(flat(0), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.14, metalness: 0.12 })); floor.receiveShadow = true; scene.add(floor);
   // ছাদ (শেপ উল্টো দিকে)
-  const ceil = new THREE.Mesh(flat(H), mk(0xf5f5f2, 0.9, { side: THREE.DoubleSide })); ceilG.add(ceil);
+  const ceil = new THREE.Mesh(flat(H, false), mk(0xf5f5f2, 0.9)); ceilG.add(ceil);
   // বিম (আন্দাজ)
-  box(300, 12, 9, mBeam, 174, H - 6, -4.5, 0, ceilG);
+  WALLS.forEach(([x1, z1, x2, z2]) => { const L = Math.hypot(x2 - x1, z2 - z1), dx = (x2 - x1) / L, dz = (z2 - z1) / L; box(L, 12, T, mBeam, (x1 + x2) / 2 + dz * T / 2, H - 6, (z1 + z2) / 2 - dx * T / 2, Math.atan2(-dz, dx), ceilG); });
+  box(56, 12, 9, mBeam, 151, H - 6, 105.5, 0, ceilG); box(9, 12, 33, mBeam, 183.5, H - 6, 126.5, 0, ceilG); box(9, 12, 51, mBeam, 118.5, H - 6, 135.5, 0, ceilG);
+  [[60, 20], [250, 70]].forEach(([x, z]) => { const dd = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 1.5, 24), mk(0xffffff, 0.4)); dd.position.set(x, H - 0.8, z); ceilG.add(dd); const dk = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1.6, 12), mk(0x111111, 0.4)); dk.position.set(x, H - 1.1, z); ceilG.add(dk); });
   const lens = [];
   function addLabel(txt, x, y, z, col = '#fff', bg = 'rgba(20,20,20,.8)') {
     const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; const w = g.measureText(txt).width + 24; c.width = w; c.height = 52;
@@ -87,16 +89,56 @@
   let a = 0; for (let i = 0; i < POLY.length; i++) { const p = POLY[i], q = POLY[(i + 1) % POLY.length]; a += p[0] * q[1] - q[0] * p[1]; } a = Math.abs(a) / 2;
   const floorA = a - 12 * 16, sf = floorA / 144, tiles = floorA / 400, wallA = (wallLen * H - openArea) / 144;
   const f1 = (n, d = 1) => n.toLocaleString('bn-BD', { maximumFractionDigits: d });
-  $('areas').innerHTML = [['মোট মেঝে', f1(sf) + ' বর্গফুট'], ['২০″ টাইল লাগে', '≈ ' + f1(tiles, 0) + ' টা (+১০% = ' + f1(tiles * 1.1, 0) + ')'], ['ঘরের মাপ (প্রায়)', '২৭ ফিট × ১১.৯–১৩.৪ ফিট'], ['দেয়ালের মোট লম্বা', f1(wallLen / 12) + ' ফিট'], ['দেয়ালের ক্ষেত্রফল', f1(wallA, 0) + ' বর্গফুট'], ['৫″ স্কার্টিং লম্বা', f1(skLen / 12) + ' ফিট'], ['স্কার্টিং টাইল (২০″ লম্বা)', '≈ ' + f1(skLen / 20, 0) + ' টা']].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const inPoly = (x, z) => { let c = false; for (let i = 0, j = POLY.length - 1; i < POLY.length; j = i++) { const [xi, zi] = POLY[i], [xj, zj] = POLY[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c; } return c; };
+  let aW = 0, aE = 0; for (let x = 0.5; x < 324; x++) for (let z = -17.5; z < 161; z++) if (inPoly(x, z)) { if (x < 241) aW++; else aE++; }
+  $('areas').innerHTML = [['২৪০″ (১২ টাইল) পর্যন্ত অংশ', f1((aW - 0) / 144) + ' বর্গফুট'], ['কিচেন-বেডরুম দিকের অংশ (২৪১″ এর পর)', f1(aE / 144) + ' বর্গফুট'],['মোট মেঝে', f1(sf) + ' বর্গফুট'], ['২০″ টাইল লাগে', '≈ ' + f1(tiles, 0) + ' টা (+১০% = ' + f1(tiles * 1.1, 0) + ')'], ['ঘরের মাপ (প্রায়)', '২৭ ফিট × ১১.৯–১৩.৪ ফিট'], ['দেয়ালের মোট লম্বা', f1(wallLen / 12) + ' ফিট'], ['দেয়ালের ক্ষেত্রফল', f1(wallA, 0) + ' বর্গফুট'], ['৫″ স্কার্টিং লম্বা', f1(skLen / 12) + ' ফিট'], ['স্কার্টিং টাইল (২০″ লম্বা)', '≈ ' + f1(skLen / 20, 0) + ' টা']].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   $('walls').innerHTML = doors.map((d) => `<tr><td>${d[0]}</td><td>${d[1]}″</td></tr>`).join('') + `<tr><td>ছাদের উচ্চতা (আন্দাজ)</td><td>${f1(H / 12)} ফিট</td></tr><tr><td>দরজার উচ্চতা (আন্দাজ)</td><td>৭ ফিট</td></tr>`;
-  $('guess').innerHTML = '✔ ডান দেয়াল ১৪৩″ = ৩৬ + ১০৭<br>✔ বাম দেয়াল ১৬১″ = ৭৯ + ৩৬ + ১০ + ৩৬ (থাইয়ের পাশ ১৮″ বেশি)<br>✔ ওয়াশরুম: পূর্ব দিক ৩৩″, থাই দিক ৬৫″ (১৪″ বাইরে)<br>✔ উপরের দেয়াল সোজা: ৭৭+২৯+৪২+২১+১২+২১+৯৮ = ৩০০″ (২৪″ থেকে শুরু)<br>• ১১০″ দেয়াল আঁকায় ৯৮″ (খাঁজ ১২″ বাদ দিয়ে মেলাতে)<br>• ছাদের বিম/লিন্টন ছবি দেখে আন্দাজ<br>• ওয়াশরুমের বেসিন, আয়না, দরজার জায়গা আন্দাজ<br>• খাঁজ ১২″ × ১৬″ আন্দাজ';
+  $('guess').innerHTML = '✔ ডান দেয়াল ১৪৩″ = ৩৬ + ১০৭<br>✔ বাম দেয়াল ১৬১″ = ৭৯ + ৩৬ + ১০ + ৩৬ (থাইয়ের পাশ ১৮″ বেশি)<br>✔ ওয়াশরুম: পূর্ব দিক ৩৩″, থাই দিক ৬৫″ (১৪″ বাইরে)<br>✔ কিচেন দরজা ওয়াশরুমের গা ঘেঁষে (ফাঁক ~৪″)<br>✔ উপরের দেয়াল সোজা: ৭৭+২৯+৪২+২১+১২+২১+৯৮ = ৩০০″ (২৪″ থেকে শুরু)<br>• ১১০″ দেয়াল আঁকায় ৯৮″ (খাঁজ ১২″ বাদ দিয়ে মেলাতে)<br>• ছাদের বিম সব দেয়ালের ওপর ১২″ গভীর, ওয়াশরুম ঘিরেও (ছবি দেখে আন্দাজ)<br>• ওয়াশরুমের বেসিন, আয়না, দরজার জায়গা আন্দাজ<br>• খাঁজ ১২″ × ১৬″ আন্দাজ';
+
+  // ===== স্টুডিও লেয়ার =====
+  const studioG = new THREE.Group(); scene.add(studioG);
+  function sLab(txt, x, y, z, col = '#fff', bg = 'rgba(20,20,20,.85)') {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; const w = g.measureText(txt).width + 24; c.width = w; c.height = 52;
+    g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; g.fillStyle = bg; g.fillRect(0, 0, w, 52); g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, 12, 27);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(w * 0.19, 52 * 0.19, 1); s.position.set(x, y, z); s.renderOrder = 11; studioG.add(s);
+  }
+  function pleat(c1, c2) { const c = document.createElement('canvas'); c.width = 256; c.height = 8; const g = c.getContext('2d'); for (let i = 0; i < 16; i++) { const gr = g.createLinearGradient(i * 16, 0, i * 16 + 16, 0); gr.addColorStop(0, c1); gr.addColorStop(0.5, c2); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(i * 16, 0, 16, 8); } const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; return tx; }
+  // ১) ব্যাকড্রপ পর্দা — পূর্ব দেয়াল (বেডরুম দরজার পরের ১০৭″ খালি দেয়াল)
+  box(1.5, 108, 107, new THREE.MeshStandardMaterial({ map: pleat('#e6dccb', '#f7f1e6'), roughness: 0.95 }), 322.2, 54, 89.5, 0, studioG);
+  box(2, 2, 109, mk(0x888888, 0.4), 321.5, 109, 89.5, 0, studioG);
+  // ২) থাই গ্লাসে ব্ল্যাকআউট পর্দা (আলো কন্ট্রোল)
+  box(88, 100, 1.5, new THREE.MeshStandardMaterial({ map: pleat('#2b2b2e', '#3c3c40'), roughness: 0.95 }), 79, 50, 159.3, 0, studioG);
+  box(90, 2, 2, mk(0x888888, 0.4), 79, 101, 158.5, 0, studioG);
+  // ৩) মডেলের জায়গা
+  const SX = 285, SZ = 89.5;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(14, 18, 40), new THREE.MeshBasicMaterial({ color: 0xff7a00, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(SX, 0.4, SZ); studioG.add(ring);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 54, 20), mk(0x222222, 0.9)); body.position.set(SX, 27, SZ); body.castShadow = true; studioG.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(6.5, 20, 16), mk(0x222222, 0.9)); head.position.set(SX, 60.5, SZ); head.castShadow = true; studioG.add(head);
+  sLab('মডেল দাঁড়াবে', SX, 76, SZ, '#111', 'rgba(255,200,120,.95)');
+  // ৪) ক্যামেরা জায়গা (লেন্স অনুযায়ী)
+  [['৫০mm ফুল-বডি', 175, 0xff4d4d], ['৮৫mm কোমর-থেকে-উপর', 166, 0x4da6ff], ['১৬mm ফুল-বডি', 77, 0x55d96a]].forEach(([n, d, col], i) => {
+    const x = SX - d, z = SZ + (i - 1) * 0; const g = new THREE.Group(); g.position.set(x, 48, z + (i - 1) * 14);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 5), mk(0x111111, 0.5)); const l = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 5, 14), mk(col, 0.4)); l.rotation.z = Math.PI / 2; l.position.x = 5.5; g.add(b, l); studioG.add(g);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 48, 6), mk(0x333333, 0.5)); st.position.set(x, 24, z + (i - 1) * 14); studioG.add(st);
+    const pts = [new THREE.Vector3(x, 0.6, z + (i - 1) * 14), new THREE.Vector3(SX, 0.6, SZ)]; studioG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col })));
+    sLab(n + ' · ' + (d / 12).toFixed(1) + ' ফিট', x, 66 - i * 0, z + (i - 1) * 14, '#fff', 'rgba(' + [[160, 30, 30], [20, 90, 170], [20, 120, 50]][i] + ',.92)');
+  });
+  // ৫) ছাদের ব্যাটেন লাইট (৪ ফিট)
+  const mLed = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d0, emissiveIntensity: 1.4 });
+  [['সামনে ৬০W', 232, 55], ['সামনে ৬০W', 232, 124], ['ব্যাকড্রপ ৪০W', 311, 50], ['ব্যাকড্রপ ৪০W', 311, 129], ['রিম ৪০W', 297, 89.5]].forEach(([n, x, z]) => {
+    box(3, 2.5, 46, mLed, x, H - 1.3, z, 0, studioG); sLab(n, x, H - 14, z, '#222', 'rgba(255,235,150,.95)');
+    const p = new THREE.PointLight(0xfff2d8, 0.12, 200); p.position.set(x, H - 6, z); studioG.add(p);
+  });
+  // ৬) ক্যামেরার পেছনের ফাঁকা জায়গা
+  sLab('পেছনে ফাঁকা: আসবাব/সরঞ্জাম', 70, 20, 70, '#fff', 'rgba(60,60,60,.85)');
+  window.__studio = studioG;
   // ভিউ
-  const V = { orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
+  const V = { studio: [[200, 430, 330], [190, 0, 70]], orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
   let cur = 'orbit';
-  function setView(v) { cur = v; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v === 'in'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
-  function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
+  function setView(v) { cur = v; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v !== 'top' && v !== 'studio'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+  function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; studioG.visible = $('cStudio').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
   document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setView(b.dataset.v));
-  ['cCeil', 'cBeam', 'cSkirt', 'cLab', 'cGlass', 'cGrid'].forEach((i) => $(i).onchange = apply);
+  ['cCeil', 'cBeam', 'cSkirt', 'cLab', 'cGlass', 'cGrid', 'cStudio'].forEach((i) => $(i).onchange = apply);
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   window.addEventListener('resize', resize); resize(); setView('orbit');
   (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
