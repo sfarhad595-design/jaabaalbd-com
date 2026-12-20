@@ -165,11 +165,12 @@
   const nitsOf = (L) => L.k === 'win' ? WIN_NITS : L.k === 'board' ? L.nits || 0 : L.lm / (PI * area(L));
   // একটি বিন্দুতে লাক্স (লুমেন/দূরত্ব²/কোণ হিসাব; আড়াল ধরা হয়নি)
   const _v = new THREE.Vector3(), _q = new THREE.Vector3();
-  function luxAt(p, n, skip) {
-    let E = shootOn ? ambE : 0; if (!shootOn) return NaN;
+  function phiOf(f) { let s = 0; LIGHTS.forEach((L) => { if (!L.on || (f && !f(L))) return; if (L.lm) s += L.lm; else if (L.k === 'win') s += PI * WIN_NITS * area(L); }); return s; }
+  function luxAt(p, n, skip, flt) {
+    if (!shootOn) return NaN; let E = flt ? ambE * phiOf(flt) / Math.max(phiOf(null), 1) : ambE;
     const P = new THREE.Vector3(...p), N = new THREE.Vector3(...n).normalize();
     LIGHTS.forEach((L) => {
-      if (!L.on || L === skip) return; const nits = nitsOf(L); if (!nits) return;
+      if (!L.on || L === skip || (flt && !flt(L))) return; const nits = nitsOf(L); if (!nits) return;
       const ra = L.ra, ex = new THREE.Vector3(1, 0, 0).applyQuaternion(ra.quaternion), ey = new THREE.Vector3(0, 1, 0).applyQuaternion(ra.quaternion), ez = new THREE.Vector3(0, 0, -1).applyQuaternion(ra.quaternion);
       const nx = Math.min(6, Math.ceil(L.w / 12)), ny = Math.min(6, Math.ceil(L.h / 12)), As = area(L) / (nx * ny);
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
@@ -206,7 +207,7 @@
     fillUpdate();
     LIGHTS.forEach((L) => { if (L.k === 'box' || L.k === 'bat') L.ra.intensity = nitsOf(L) * (L.sh ? 0.7 : 1); if (L.k === 'win') L.ra.intensity = WIN_NITS; });
     renderer.toneMappingExposure = shootOn ? expM() : 0.0035;
-    report(); drawHeat();
+    report(); drawHeat(); if (shootOn) srcTable(); else $('srcTable').innerHTML = '';
   }
   function report() {
     const el = $('readout'); if (!shootOn) { el.innerHTML = 'শুটিং মোড বন্ধ। চালু করলে লাক্স ও এক্সপোজার দেখাবে।'; return; }
@@ -233,23 +234,55 @@
     else if (m === 'recommend') setLights(['key', 'fill', 'b1', 'b2', 'rim']);
     autoISO(false);
   });
-  // লাক্স ম্যাপ
-  const heatC = document.createElement('canvas'); heatC.width = 108; heatC.height = 59; const heatT = new THREE.CanvasTexture(heatC); heatT.magFilter = THREE.LinearFilter;
-  const heat = new THREE.Mesh(new THREE.PlaneGeometry(324, 177), new THREE.MeshBasicMaterial({ map: heatT, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+  // লাক্স ম্যাপ (মেঝে + দেয়াল, ব্যান্ড রঙ + সংখ্যা)
+  const HC = 12, heatC = document.createElement('canvas'); heatC.width = 54 * HC; heatC.height = 30 * HC; const heatT = new THREE.CanvasTexture(heatC);
+  const heat = new THREE.Mesh(new THREE.PlaneGeometry(324, 180), new THREE.MeshBasicMaterial({ map: heatT, transparent: true, opacity: 0.88, depthWrite: false, toneMapped: false }));
   heat.rotation.x = -PI / 2; heat.renderOrder = 4; heat.visible = false; scene.add(heat);
-  const stops = [[0, [27, 27, 107]], [0.25, [42, 111, 219]], [0.45, [31, 191, 143]], [0.62, [230, 225, 42]], [0.8, [255, 138, 31]], [1, [232, 34, 42]]];
-  function heatCol(E) { const t = Math.max(0, Math.min(1, Math.log10(Math.max(E, 10) / 10) / Math.log10(300))); for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], u = (t - a) / (b - a); return ca.map((c, k) => Math.round(c + (cb[k] - c) * u)); } return stops[5][1]; }
+  const BANDS = [[30, '#1b1b6b'], [60, '#2a4bd0'], [120, '#2aa3e0'], [250, '#1fbf8f'], [500, '#a6d93a'], [900, '#f2d21b'], [1500, '#ff8a1f'], [1e9, '#e8222a']];
+  const bandCol = (E) => BANDS.find((b) => E <= b[0])[1];
+  $('legend').innerHTML = '<div style="margin-bottom:3px"><b>লাক্স</b> (কত আলো পড়ছে)</div>' + BANDS.map((b, i) => '<span style="display:inline-block;margin-right:6px"><i style="display:inline-block;width:12px;height:12px;background:' + b[1] + ';vertical-align:middle"></i> ' + (i === 0 ? '≤30' : i === 7 ? '১৫০০+' : '≤' + b[0]) + '</span>').join('');
+  const FL = { all: null, shoot: (L) => L.id === 'key' || L.id === 'fill', ceil: (L) => ['f1', 'f2', 'b1', 'b2', 'rim', 'rack'].indexOf(L.id) >= 0, win: (L) => L.id === 'win' };
+  const curFlt = () => FL[$('heatSrc').value];
+  const wallHeat = [];
+  WALLS.forEach((w) => {
+    const [x1, z1, x2, z2, doors] = w, L = Math.hypot(x2 - x1, z2 - z1), dx = (x2 - x1) / L, dz = (z2 - z1) / L, nx = -dz, nz = dx, cols = Math.ceil(L / 4), rows = Math.ceil(H / 4);
+    const c = document.createElement('canvas'); c.width = cols * 4; c.height = rows * 4; const tx = new THREE.CanvasTexture(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(cols * 4, rows * 4), new THREE.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    m.position.set(x1 + dx * cols * 2 + nx * 2.6, rows * 2, z1 + dz * cols * 2 + nz * 2.6); m.rotation.y = Math.atan2(nx, nz); m.visible = false; m.renderOrder = 4; scene.add(m);
+    wallHeat.push({ m, c, tx, x1, z1, dx, dz, nx, nz, cols, rows, doors: doors || [] });
+  });
   function drawHeat() {
-    const on = $('cHeat').checked && shootOn; heat.visible = on; $('legend').style.display = on ? 'block' : 'none'; if (!on) return;
-    const hh = +$('heatH').value; heat.position.set(162, hh + 0.4, 87.5);
-    const g = heatC.getContext('2d'), im = g.createImageData(108, 59);
-    for (let j = 0; j < 59; j++) for (let i = 0; i < 108; i++) {
-      const x = (i + 0.5) * 3, z = (j + 0.5) * 3, o = (j * 108 + i) * 4; if (!inPoly(x, z) || z > 161 + (x < 123 ? 0 : -18)) { im.data[o + 3] = 0; continue; }
-      const E = luxAt([x, hh, z], [0, 1, 0]), c = heatCol(E); im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
+    const sh = shootOn, onF = $('cHeat').checked && sh, onW = $('cHeatW').checked && sh, flt = curFlt();
+    heat.visible = onF; $('legend').style.display = (onF || onW) ? 'block' : 'none';
+    wallHeat.forEach((w) => w.m.visible = onW);
+    if (onW) wallHeat.forEach((w) => {
+      const g = w.c.getContext('2d'); g.clearRect(0, 0, w.c.width, w.c.height);
+      for (let j = 0; j < w.rows; j++) for (let i = 0; i < w.cols; i++) {
+        const s = (i + 0.5) * 4, y = H - (j + 0.5) * 4; if (y < 0) continue; if (w.doors.some((d) => s >= d[0] && s <= d[0] + d[1] && y < 84)) continue;
+        g.fillStyle = bandCol(luxAt([w.x1 + w.dx * s + w.nx * 2.6, y, w.z1 + w.dz * s + w.nz * 2.6], [w.nx, 0, w.nz], null, flt)); g.fillRect(i * 4, j * 4, 4, 4);
+      }
+      w.tx.needsUpdate = true;
+    });
+    if (!onF) return;
+    const hh = +$('heatH').value; heat.position.set(162, hh + 0.4, 90);
+    const g = heatC.getContext('2d'); g.clearRect(0, 0, heatC.width, heatC.height); g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.85)'; g.fillStyle = '#fff';
+    for (let j = 0; j < 30; j++) for (let i = 0; i < 54; i++) {
+      const x = (i + 0.5) * 6, z = (j + 0.5) * 6; if (!inPoly(x, z)) continue;
+      const E = luxAt([x, hh, z], [0, 1, 0], null, flt); g.fillStyle = bandCol(E); g.fillRect(i * HC, j * HC, HC, HC);
+      if (i % 4 === 2 && j % 4 === 2) { g.fillStyle = '#fff'; g.strokeText(Math.round(E), (i + 0.5) * HC, (j + 0.5) * HC); g.fillText(Math.round(E), (i + 0.5) * HC, (j + 0.5) * HC); }
     }
-    g.putImageData(im, 0, 0); heatT.needsUpdate = true;
+    heatT.needsUpdate = true;
   }
-  ['cHeat', 'heatH'].forEach((i) => $(i).onchange = drawHeat);
+  function srcTable() {
+    const sets = [['সব লাইট', null], ['শুধু শুটিং লাইট (কী+ফিল)', FL.shoot], ['শুধু ছাদ লাইট', FL.ceil], ['শুধু জানালা', FL.win]];
+    let rows = ''; sets.forEach(([n, f]) => {
+      const face = luxAt([285, 59, 89.5], [-1, 0, 0], null, f), bk = luxAt([321, 54, 89.5], [-1, 0, 0], null, f); let s = 0, c = 0;
+      for (let x = 6; x < 324; x += 12) for (let z = 6; z < 160; z += 12) if (inPoly(x, z)) { s += luxAt([x, 60, z], [0, 1, 0], null, f); c++; }
+      rows += '<tr><td>' + n + '</td><td>' + Math.round(face) + '</td><td>' + Math.round(bk) + '</td><td>' + Math.round(s / c) + '</td></tr>';
+    });
+    $('srcTable').innerHTML = '<tr style="color:#aaa;font-size:12px"><td>লাইট</td><td>মুখ</td><td>ব্যাকড্রপ</td><td>ঘরের গড়</td></tr>' + rows;
+  }
+  ['cHeat', 'cHeatW', 'heatH', 'heatSrc'].forEach((i) => $(i).onchange = drawHeat);
   // ক্লিক করে লাক্স মাপা
   const rc = new THREE.Raycaster(), mp = new THREE.Vector2(); let dn = null;
   renderer.domElement.addEventListener('pointerdown', (e) => { dn = [e.clientX, e.clientY]; });
@@ -319,9 +352,10 @@
   window.__pov = (i) => pov(ST[i]);
   window.__studio = studioG;
   // ভিউ
-  const V = { studio: [[200, 430, 330], [190, 0, 70]], orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
+  const V = { lm_top: [[162, 520, 90], [162, 0, 89.9]], lm_obl: [[162, 500, 330], [162, 0, 60]], studio: [[200, 430, 330], [190, 0, 70]], orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
   let cur = 'orbit';
-  function setView(v) { cur = v; studioG.children.forEach((o) => { if (o.userData.cm) o.visible = true; }); MODELS.forEach((g) => g.visible = true); $('frame').style.display = 'none'; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v !== 'top' && v !== 'studio'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+  let lmFlag = false;
+  function setView(v) { cur = v; if (v === 'lm_top' || v === 'lm_obl') { lmFlag = true; $('cShoot').checked = true; $('cHeat').checked = true; $('cHeatW').checked = true; $('cLab').checked = false; $('cStudio').checked = true; $('cGlass').checked = v === 'lm_obl'; refresh(); } else if (lmFlag) { lmFlag = false; $('cLab').checked = true; $('cGlass').checked = false; } studioG.children.forEach((o) => { if (o.userData.cm) o.visible = true; }); MODELS.forEach((g) => g.visible = true); $('frame').style.display = 'none'; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v !== 'top' && v !== 'studio' && v.indexOf('lm_') !== 0; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
   function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = sLabG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; studioG.visible = $('cStudio').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
   document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setView(b.dataset.v));
   ['cCeil', 'cBeam', 'cSkirt', 'cLab', 'cGlass', 'cGrid', 'cStudio'].forEach((i) => $(i).onchange = apply);
