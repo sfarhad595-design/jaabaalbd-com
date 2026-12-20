@@ -16,7 +16,7 @@
   scene.background = new THREE.Color(0x0b0a09);
 
   const ROOM_W = 12, ROOM_D = 22, ROOM_H = 9;
-  const SUBJ_X = 1.0, CAM_X = 1.6, LIGHT_Y = 3.8, CAM_Y = 4.0;
+  const SUBJ_X = 1.0, CAM_X0 = 1.6, LIGHT_Y = 3.8, CAM_Y = 4.0;
   const state = { mode: 'after', view: 'orbit', lens: 85, dist: 14, wall: 6.5, cine: true, sway: true, labels: true, guides: true };
 
   /* ---------- helpers ---------- */
@@ -55,7 +55,8 @@
   /* ---------- the model (black abaya + niqab), stylised ---------- */
   function makeModel() {
     const g = new THREE.Group();
-    const cloth = new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, sheen: new THREE.Color(0x6a6f82), clearcoat: 0 });
+    const mk = () => new THREE.MeshPhysicalMaterial({ color: 0x050506, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, sheen: new THREE.Color(0x6a6f82) });
+    const cloth = mk(), cloth2 = mk(); g.userData.mats = [cloth, cloth2];
     function lathe(pts, sx, sz, fold) {
       const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], 0)), false, 'catmullrom', 0.35);
       const geo = new THREE.LatheGeometry(curve.getPoints(70).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), 96);
@@ -72,7 +73,7 @@
     const robe = lathe([[0.0, 0], [0.98, 0], [0.92, 0.7], [0.76, 1.7], [0.62, 2.6], [0.58, 3.2], [0.6, 3.7], [0.55, 4.05], [0.34, 4.3], [0, 4.35]], 1.12, 0.78, 0.03);
     g.add(mesh(robe, cloth, 0, 0, 0));
     const khimar = lathe([[0.0, 5.3], [0.30, 5.26], [0.40, 5.05], [0.43, 4.72], [0.56, 4.35], [0.84, 3.85], [0.98, 3.35], [0.92, 3.0]], 1.0, 0.8, 0.02);
-    g.add(mesh(khimar, cloth, 0, 0, 0));
+    g.add(mesh(khimar, cloth2, 0, 0, 0));
     // niqab eye opening (very small, dark)
     const slit = mesh(new THREE.BoxGeometry(0.3, 0.06, 0.02), new THREE.MeshBasicMaterial({ color: 0x0b0807 }), 0, 4.98, 0.36, false, false);
     g.add(slit);
@@ -215,6 +216,31 @@
   }
   let keyBeam, hairBeam;
 
+
+  /* ---------- HIGH-KEY product set (reference style) ---------- */
+  const hik = new THREE.Group(); scene.add(hik);
+  const bdMat = std(0xf6e6ec, 1, 0, { emissive: 0xf6e6ec, emissiveIntensity: 0.3 });
+  const backdrop = mesh(new THREE.PlaneGeometry(9, 9.5), bdMat, SUBJ_X, 4.75, 0.5, false, true); hik.add(backdrop);
+  const sheet = mesh(new THREE.PlaneGeometry(9, 14), std(0xf3ecee, 1), SUBJ_X, 0.015, 7.5, false, true); sheet.rotation.x = -Math.PI / 2; hik.add(sheet);
+  const wood = std(0xb9722e, 0.55);
+  const chair = new THREE.Group();
+  chair.add(mesh(new THREE.CylinderGeometry(0.75, 0.7, 0.14, 28), std(0x8a52c2, 0.45), 0, 1.5, 0));
+  chair.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.1, 28), std(0x4a1d55, 0.8), 0, 1.62, 0.05));
+  const chBack = box(1.5, 1.3, 0.1, std(0x8a52c2, 0.45), 0, 2.4, -0.7); chBack.rotation.x = -0.18; chair.add(chBack);
+  for (const a of [0.8, 2.4, 3.9, 5.5]) { const l = mesh(new THREE.CylinderGeometry(0.05, 0.04, 1.5, 8), wood, Math.cos(a) * 0.55, 0.75, Math.sin(a) * 0.55); l.rotation.z = Math.cos(a) * 0.18; l.rotation.x = -Math.sin(a) * 0.18; chair.add(l); }
+  chair.position.set(SUBJ_X + 2.3, 0, 2.6); chair.rotation.y = -0.5; hik.add(chair);
+  const stand = new THREE.Group();
+  for (const a of [0, 2.1, 4.2]) { const l = mesh(new THREE.CylinderGeometry(0.035, 0.035, 4.6, 8), wood, Math.cos(a) * 0.45, 2.3, Math.sin(a) * 0.45); l.rotation.z = -Math.cos(a) * 0.1; l.rotation.x = Math.sin(a) * 0.1; stand.add(l); }
+  stand.add(mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 20), wood, 0, 1.5, 0)); stand.add(mesh(new THREE.CylinderGeometry(0.4, 0.55, 0.06, 20), wood, 0, 0.7, 0));
+  stand.add(mesh(new THREE.CylinderGeometry(0.42, 0.62, 0.8, 24, 1, true), std(0xfff1e8, 0.9, 0, { side: THREE.DoubleSide, emissive: 0xffe2c8, emissiveIntensity: 0.6 }), 0, 5.0, 0, false, false));
+  const bonsai = new THREE.Group(); bonsai.add(mesh(new THREE.CylinderGeometry(0.22, 0.17, 0.22, 16), std(0xe9e6df, 0.7), 0, 1.65, 0));
+  for (let i = 0; i < 5; i++) { const l = mesh(new THREE.SphereGeometry(0.2, 10, 8), std(0x2f7f45, 0.6), Math.cos(i * 1.3) * 0.2, 1.95 + (i % 3) * 0.1, Math.sin(i * 1.3) * 0.2); l.scale.set(1.2, 0.7, 1); bonsai.add(l); }
+  stand.add(bonsai); stand.position.set(SUBJ_X - 2.3, 0, 2.2); hik.add(stand);
+  // two background lights + fill softbox (visual) ; key/fill/hair reuse the main spots
+  const bgSpots = [-1, 1].map((s) => { const l = spot(0xffffff, 0.9, new THREE.Vector3(SUBJ_X + s * 4.6, 5.2, 3.0), new THREE.Vector3(SUBJ_X - s * 0.6, 4.5, 0.5), 0.75, 1, 20, false); const p = new THREE.Group(); p.add(box(1.1, 0.8, 0.12, std(0x181818, 0.5), 0, 0, 0)); p.add(mesh(new THREE.PlaneGeometry(1.0, 0.7), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 0, 0.07, false, false)); p.position.copy(l.position); p.lookAt(l.target.position); const pole = mesh(new THREE.CylinderGeometry(0.03, 0.03, 5.2, 8), std(0x111111), l.position.x, 2.6, l.position.z, false, false); hik.add(p, pole); return l; });
+  const fillBox = makeSoftbox(); fillBox.scale.set(1.0, 1.0, 1.0); hik.add(fillBox);
+  const fillPole = mesh(new THREE.CylinderGeometry(0.04, 0.04, 6, 8), std(0x111111), 0, 3, 0, false, false); hik.add(fillPole);
+
   /* ---------- cameras ---------- */
   const orbitCam = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   const shootCam = new THREE.PerspectiveCamera(17.6, 16 / 9, 0.5, 80);
@@ -223,21 +249,25 @@
   let active = orbitCam;
 
   const SENSOR_W = 23.3, SENSOR_H_16x9 = SENSOR_W * 9 / 16;
-  function vfov(f) { return THREE.MathUtils.radToDeg(2 * Math.atan((SENSOR_H_16x9 / 2) / f)); }
+  const vert = () => state.mode === 'hikey';
+  const camAspect = () => (vert() ? 9 / 16 : 16 / 9);
+  function vfov(f) { return THREE.MathUtils.radToDeg(2 * Math.atan(((vert() ? SENSOR_W : SENSOR_H_16x9) / 2) / f)); }
   function hfov(f) { return THREE.MathUtils.radToDeg(2 * Math.atan((SENSOR_W / 2) / f)); }
 
   /* ---------- placement & updates ---------- */
-  const place = {}; let bokehRef = null;
+  const place = {}; let CAM_X = CAM_X0; let bokehRef = null;
   function layout() {
     const sz = state.wall;
     model.position.set(SUBJ_X, 0, sz);
+    CAM_X = vert() ? SUBJ_X : CAM_X0;
     const camZ = Math.min(ROOM_D - 0.6, sz + state.dist);
     const actualDist = camZ - sz;
     const sp = new THREE.Vector3(SUBJ_X, LIGHT_Y, sz);
     keyL.position.set(SUBJ_X + 3.6, 5.9, sz + 3.7); keyL.target.position.copy(sp);
     softbox.position.copy(keyL.position); softbox.lookAt(sp);
     keyStand.position.set(keyL.position.x, 2.9, keyL.position.z);
-    fillL.position.set(SUBJ_X - 3.4, 3.3, sz + 3.0); fillL.target.position.copy(sp);
+    fillL.position.set(SUBJ_X - 3.4, vert() ? 5.0 : 3.3, sz + 3.0); fillL.target.position.copy(sp);
+    fillBox.position.copy(fillL.position); fillBox.lookAt(sp); fillPole.position.set(fillL.position.x, 2.5, fillL.position.z);
     board.position.set(SUBJ_X - 3.6, 1.9, sz + 3.2); board.lookAt(sp.x, 2.2, sp.z);
     hairL.position.set(SUBJ_X - 2.3, 7.5, Math.max(1.8, sz - 2.3)); hairL.target.position.set(SUBJ_X, 4.4, sz);
     hairLed.position.copy(hairL.position); hairLed.lookAt(SUBJ_X, 4.4, sz);
@@ -245,19 +275,20 @@
     if (keyBeam) guides.remove(keyBeam); if (hairBeam) guides.remove(hairBeam);
     keyBeam = beam(keyL.position.clone(), sp, 1.7, 0xffb347); hairBeam = beam(hairL.position.clone(), new THREE.Vector3(SUBJ_X, 4.4, sz), 0.9, 0x7bb8ff); guides.add(keyBeam, hairBeam);
     // auto-framing: keep ~0.25 ft headroom above the head; if the frame is taller than the model, rest the floor on the bottom edge
-    const fh = 2 * actualDist * Math.tan(THREE.MathUtils.degToRad(vfov(state.lens) / 2)), fw = fh * 16 / 9;
+    const fh = 2 * actualDist * Math.tan(THREE.MathUtils.degToRad(vfov(state.lens) / 2)), fw = fh * camAspect();
+    shootCam.aspect = camAspect();
     const tY = Math.max(5.55 - fh / 2, fh / 2 - 0.15);
     shootCam.fov = vfov(state.lens); shootCam.position.set(CAM_X, CAM_Y, camZ); shootCam.lookAt(CAM_X, tY, sz - 8); shootCam.updateProjectionMatrix(); shootCam.updateMatrixWorld(true);
     camRig.position.set(CAM_X, CAM_Y, camZ + 0.35); camRig.lookAt(CAM_X, CAM_Y, 0);
     const ndc = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; const wallPts = ndc.map((c) => { const v = new THREE.Vector3(c[0], c[1], 0.5).unproject(shootCam); const d = v.sub(shootCam.position).normalize(); const tt = (0 - shootCam.position.z) / d.z; return shootCam.position.clone().add(d.multiplyScalar(tt)).setZ(0.2); });
     const seg = []; wallPts.forEach((p) => { seg.push(shootCam.position.clone(), p); }); camBeam.geometry.setFromPoints(seg); frameLine.geometry.setFromPoints(wallPts);
-    if (dofMat) { dofMat.uniforms.focus.value = actualDist; dofMat.uniforms.aperture.value = 0.07 * Math.pow(state.lens / 85, 2) * (14 / actualDist); dofMat.uniforms.aspect.value = 16 / 9; }
+    if (dofMat) { dofMat.uniforms.focus.value = actualDist; dofMat.uniforms.aperture.value = 0.07 * Math.pow(state.lens / 85, 2) * (14 / actualDist) * (vert() ? 0.3 : 1); dofMat.uniforms.aspect.value = camAspect(); }
     // info
     const bottom = tY - fh / 2, top = tY + fh / 2;
-    const wallH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(vfov(state.lens) / 2)), wallW = wallH * 16 / 9;
+    const wallH = 2 * camZ * Math.tan(THREE.MathUtils.degToRad(vfov(state.lens) / 2)), wallW = wallH * camAspect();
     let shot; if (top < 5.3) shot = 'ক্লোজ-আপ (মাথা কেটে যাবে)'; else if (bottom <= 0.6) shot = 'প্রায় ফুল-বডি (পা থেকে মাথা)'; else if (bottom < 1.5) shot = 'হাঁটু থেকে মাথা (৩/৪ শট)'; else if (bottom < 2.6) shot = 'কোমর থেকে মাথা (মিডিয়াম)'; else if (bottom < 3.5) shot = 'বুক থেকে মাথা (মিডিয়াম ক্লোজ-আপ)'; else shot = 'কাঁধ থেকে মাথা (টাইট ক্লোজ-আপ)';
     const roomSpace = sz + state.dist;
-    $('info').innerHTML = `<b>${state.lens}mm</b> · মডেলের জায়গায় ফ্রেম <b>${fw.toFixed(1)} × ${fh.toFixed(1)} ft</b><br>শট: <b>${shot}</b><br>দেয়ালে ফ্রেম প্রায় ${wallW.toFixed(1)} ফিট চওড়া (দেয়াল ১২ ফিট)<br>মোট জায়গা লাগছে ${roomSpace.toFixed(1)} ফিট` + (roomSpace > ROOM_D - 0.4 ? '<br><b style="color:#ff7a6b">⚠ রুমের গভীরতা (২২ ফিট) পার হয়ে যাচ্ছে, দূরত্ব কমানো হয়েছে</b>' : '');
+    $('info').innerHTML = `<b>${state.lens}mm</b> · মডেলের জায়গায় ফ্রেম <b>${fw.toFixed(1)} × ${fh.toFixed(1)} ft</b><br>শট: <b>${shot}</b><br>দেয়ালে ফ্রেম প্রায় ${wallW.toFixed(1)} ফিট চওড়া (${vert() ? 'ব্যাকড্রপ ৯' : 'দেয়াল ১২'} ফিট)<br>মোট জায়গা লাগছে ${roomSpace.toFixed(1)} ফিট` + (roomSpace > ROOM_D - 0.4 ? '<br><b style="color:#ff7a6b">⚠ রুমের গভীরতা (২২ ফিট) পার হয়ে যাচ্ছে, দূরত্ব কমানো হয়েছে</b>' : '');
     $('distV').textContent = state.dist + ' ft'; $('wallV').textContent = state.wall + ' ft';
     place.camZ = camZ; place.actualDist = actualDist;
     // wall visible area hint for wide lens
@@ -276,14 +307,17 @@
     ['B', 'Fill ফোমবোর্ড', () => board.position.clone().add(new THREE.Vector3(0, 2.2, 0))],
     ['C', 'Hair/Rim LED', () => hairL.position.clone().add(new THREE.Vector3(0, 0.9, 0))],
     ['📷', 'FX30 + লেন্স', () => camRig.position.clone().add(new THREE.Vector3(0, 0.6, 0))],
+    ['⬜', 'সাদা/গোলাপি ব্যাকড্রপ', () => new THREE.Vector3(SUBJ_X, 8.4, 0.6)],
+    ['💡', 'BG লাইট ×২', () => new THREE.Vector3(SUBJ_X + 4.6, 6.3, 3.0)],
+    ['🪑', 'চেয়ার/প্ল্যান্ট প্রপ', () => new THREE.Vector3(SUBJ_X + 2.3, 3.4, 2.6)],
     ['👤', 'মডেল', () => new THREE.Vector3(SUBJ_X, 5.9, state.wall)],
     ['🌿', 'লম্বা প্ল্যান্ট (সুইচবোর্ড ঢাকে)', () => new THREE.Vector3(-4.3, 5.6, 0.9)],
-  ].map(([n, t, fn]) => { const el = document.createElement('div'); el.className = 'lbl'; el.innerHTML = `<b>${n}</b>${t}`; $('labels').appendChild(el); return { el, fn, design: /^[১-৬ABC🌿]$/u.test(n) }; });
+  ].map(([n, t, fn]) => { const el = document.createElement('div'); el.className = 'lbl'; el.innerHTML = `<b>${n}</b>${t}`; $('labels').appendChild(el); return { el, fn, kind: /^[১-৬🌿]$/u.test(n) ? 'a' : /^[ABC]$/.test(n) ? 's' : /^[⬜💡🪑]$/u.test(n) ? 'h' : '' }; });
   function updateLabels() {
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const show = state.labels && state.view !== 'cam';
     labelDefs.forEach((l) => {
-      if (!show || (l.design && state.mode === 'before')) { l.el.style.display = 'none'; return; }
+      if (!show || (l.kind === 'a' && state.mode !== 'after') || (l.kind === 's' && state.mode === 'before') || (l.kind === 'h' && state.mode !== 'hikey')) { l.el.style.display = 'none'; return; }
       const v = l.fn().project(active);
       if (v.z > 1 || v.z < -1) { l.el.style.display = 'none'; return; }
       l.el.style.display = 'block'; l.el.style.left = ((v.x + 1) / 2 * w) + 'px'; l.el.style.top = ((1 - v.y) / 2 * h) + 'px';
@@ -345,21 +379,30 @@
 
   /* ---------- modes / views ---------- */
   function applyMode() {
-    const after = state.mode === 'after';
-    design.visible = after; before.visible = !after;
-    roomL.visible = !after; hemi.intensity = after ? 0.2 : 0.5; roomL.intensity = after ? 0 : 0.7;
-    const on = (id) => $(id).checked && after;
-    keyL.visible = on('L_key'); softbox.visible = after; keyStand.visible = after;
-    fillL.visible = on('L_fill'); board.visible = after;
-    hairL.visible = on('L_hair'); hairLed.visible = after; hairStand.visible = after;
-    tubeL.visible = tubeWall.visible = on('L_tube'); tubeMat.color.set($('L_tube').checked ? 0x7ffff2 : 0x1b3b38);
-    pendL.visible = on('L_warm'); lampL.visible = on('L_warm'); washL.visible = on('L_warm'); lampShade.material.emissiveIntensity = $('L_warm').checked ? 0.9 : 0; fairyL.forEach((l) => (l.visible = on('L_warm')));
-    fairyMat.color.set($('L_warm').checked ? 0xffd48a : 0x3a2f20);
-    shade.material.emissiveIntensity = $('L_warm').checked ? 0.55 : 0;
-    keyL.intensity = parseFloat($('keyI').value) * 1.5;
-    guides.visible = state.guides && state.view !== 'cam' && after;
-    rig.visible = after && state.view !== 'cam';
-    keyBeam.visible = keyL.visible; hairBeam.visible = hairL.visible;
+    const m = state.mode, after = m === 'after', hk = m === 'hikey', studio = after || hk;
+    design.visible = after; before.visible = m === 'before'; hik.visible = hk;
+    roomL.visible = m === 'before'; hemi.intensity = after ? 0.2 : hk ? 0.55 : 0.5; roomL.intensity = m === 'before' ? 0.7 : 0;
+    const on = (id) => $(id).checked;
+    keyL.visible = on('L_key') && studio; softbox.visible = studio; keyStand.visible = studio;
+    fillL.visible = on('L_fill') && studio; board.visible = after; fillL.intensity = hk ? 0.55 : 0.3;
+    hairL.visible = on('L_hair') && studio; hairLed.visible = studio; hairStand.visible = studio;
+    tubeL.visible = tubeWall.visible = on('L_tube') && after; tubeMat.color.set(on('L_tube') ? 0x7ffff2 : 0x1b3b38);
+    bgSpots.forEach((l) => (l.visible = on('L_tube') && hk));
+    pendL.visible = on('L_warm') && after; lampL.visible = on('L_warm') && after; washL.visible = on('L_warm') && after; fairyL.forEach((l) => (l.visible = on('L_warm') && after));
+    fairyMat.color.set(on('L_warm') ? 0xffd48a : 0x3a2f20);
+    shade.material.emissiveIntensity = on('L_warm') ? 0.55 : 0; lampShade.material.emissiveIntensity = on('L_warm') ? 0.9 : 0;
+    keyL.intensity = parseFloat($('keyI').value) * (hk ? 0.9 : 1.5);
+    guides.visible = state.guides && state.view !== 'cam' && studio;
+    rig.visible = studio && state.view !== 'cam';
+    hik.children.forEach((c) => { if (c.userData.rig) c.visible = state.view !== 'cam'; });
+    fillBox.visible = fillPole.visible = hk && state.view !== 'cam';
+    if (keyBeam) { keyBeam.visible = keyL.visible; hairBeam.visible = hairL.visible; }
+    // model clothing: black abaya normally, colour garment for product mode
+    const [m1, m2] = model.userData.mats;
+    if (hk) { m1.color.set(0x3b1c36); m2.color.set(0xc9a085); m1.sheen.set(0x886688); m2.sheen.set(0xffffff); m1.roughness = m2.roughness = 0.65; }
+    else { m1.color.set(0x050506); m2.color.set(0x050506); m1.sheen.set(0x6a6f82); m2.sheen.set(0x6a6f82); m1.roughness = m2.roughness = 0.85; }
+    $('lblTube').textContent = hk ? 'D · ব্যাকগ্রাউন্ড লাইট ×২' : 'D · টিল RGB টিউব';
+    $('lblWarm').textContent = hk ? 'E · (এই মোডে বন্ধ)' : 'E · পেন্ডেন্ট + ফেয়ারি লাইট';
   }
 
   function setView(v) {
@@ -381,7 +424,7 @@
 
   function resize() {
     const wrap = $('stageWrap'); let w = wrap.clientWidth, h = wrap.clientHeight;
-    if (state.view === 'cam') { const a = 16 / 9; if (w / h > a) w = Math.round(h * a); else h = Math.round(w / a); }
+    if (state.view === 'cam') { const a = camAspect(); if (w / h > a) w = Math.round(h * a); else h = Math.round(w / a); }
     stage.style.width = w + 'px'; stage.style.height = h + 'px';
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
@@ -392,7 +435,10 @@
   window.addEventListener('resize', resize);
 
   /* ---------- UI wiring ---------- */
-  document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => { state.mode = b.dataset.m; document.querySelectorAll('#modeSeg button').forEach((x) => x.classList.toggle('on', x === b)); layout(); applyMode(); }));
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => { const was = state.mode; state.mode = b.dataset.m; document.querySelectorAll('#modeSeg button').forEach((x) => x.classList.toggle('on', x === b));
+    if (state.mode === 'hikey') { state.lens = 35; state.dist = 10; } else if (was === 'hikey') { state.lens = 85; state.dist = 14; }
+    document.querySelectorAll('#lensSeg button').forEach((x) => x.classList.toggle('on', +x.dataset.f === state.lens)); $('dist').value = state.dist;
+    layout(); applyMode(); }));
   document.querySelectorAll('#viewSeg button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.v)));
   document.querySelectorAll('#lensSeg button').forEach((b) => b.addEventListener('click', () => { state.lens = +b.dataset.f; document.querySelectorAll('#lensSeg button').forEach((x) => x.classList.toggle('on', x === b)); layout(); }));
   $('dist').addEventListener('input', (e) => { state.dist = +e.target.value; layout(); });
@@ -414,7 +460,7 @@
     if (camView && usePost && state.cine) renderCine(); else renderer.render(scene, active);
     updateLabels();
     const hud = $('hud');
-    hud.textContent = camView ? `FX30 · ${state.lens}mm · f/2 · 1/50 · ISO 800 · S-Cinetone` : 'মাউস/আঙুল দিয়ে ঘুরান · স্ক্রল/পিঞ্চে জুম';
+    hud.textContent = camView ? (vert() ? `FX30 · ${state.lens}mm · f/5.6 · 1/100 · 50p · ISO 800 · WB 5600K · 9:16` : `FX30 · ${state.lens}mm · f/2 · 1/50 · ISO 800 · S-Cinetone`) : 'মাউস/আঙুল দিয়ে ঘুরান · স্ক্রল/পিঞ্চে জুম';
   }
   layout(); applyMode(); resize(); setView('orbit'); layout();
   window.__shoot = { state, setView, layout, applyMode, setMode: (m) => { state.mode = m; applyMode(); layout(); }, scene, renderer, shootCam, orbitCam, usePost: () => usePost };

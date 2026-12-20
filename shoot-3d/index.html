@@ -48,7 +48,7 @@ button.act.on{border-color:var(--acc);color:var(--acc)}
 <div id="app">
   <header>
     <h1>🎬 শ্যুট ব্যাকগ্রাউন্ড · ৩D মডেল</h1>
-    <div class="seg" id="modeSeg"><button data-m="before">আগে (বর্তমান)</button><button data-m="after" class="on">পরে (ডিজাইন)</button></div>
+    <div class="seg" id="modeSeg"><button data-m="before">আগে (বর্তমান)</button><button data-m="after" class="on">পরে (ডিজাইন)</button><button data-m="hikey">হাই-কি প্রোডাক্ট (রেফারেন্স)</button></div>
     <div class="seg" id="viewSeg">
       <button data-v="orbit" class="on">ঘুরিয়ে দেখুন</button>
       <button data-v="cam">ক্যামেরা ভিউ (FX30)</button>
@@ -76,8 +76,8 @@ button.act.on{border-color:var(--acc);color:var(--acc)}
     <div class="row"><span class="sw" style="background:#ffb347"></span><label for="L_key">A · Key (ক্যামেরার ডানে)</label><input type="checkbox" id="L_key" checked></div>
     <div class="row"><span class="sw" style="background:#ddd"></span><label for="L_fill">B · Fill (বামে ফোমবোর্ড)</label><input type="checkbox" id="L_fill" checked></div>
     <div class="row"><span class="sw" style="background:#6fb7ff"></span><label for="L_hair">C · Hair/Rim (পেছনে উঁচুতে)</label><input type="checkbox" id="L_hair" checked></div>
-    <div class="row"><span class="sw" style="background:var(--teal)"></span><label for="L_tube">D · টিল RGB টিউব</label><input type="checkbox" id="L_tube" checked></div>
-    <div class="row"><span class="sw" style="background:#ffd28a"></span><label for="L_warm">E · পেন্ডেন্ট + ফেয়ারি লাইট</label><input type="checkbox" id="L_warm" checked></div>
+    <div class="row"><span class="sw" style="background:var(--teal)"></span><label for="L_tube" id="lblTube">D · টিল RGB টিউব</label><input type="checkbox" id="L_tube" checked></div>
+    <div class="row"><span class="sw" style="background:#ffd28a"></span><label for="L_warm" id="lblWarm">E · পেন্ডেন্ট + ফেয়ারি লাইট</label><input type="checkbox" id="L_warm" checked></div>
     <div class="row"><span>Key জোর</span><input type="range" id="keyI" min="0.4" max="2" step="0.05" value="1.1"></div>
     <div class="row" style="gap:6px;flex-wrap:wrap">
       <button class="act on" id="tgLabels">লেবেল</button>
