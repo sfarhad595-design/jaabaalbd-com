@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ডাইনিং স্পেস · ৩D ম্যাপ (দেয়াল, দরজা, ছাদ, স্কার্টিং)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;background:#111;color:#eee;display:flex;flex-direction:column;height:100vh}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:#1b1b1b;border-bottom:1px solid #333}
+h1{font-size:16px;margin:0 8px 0 0}.seg{display:flex;border:1px solid #444;border-radius:8px;overflow:hidden}
+.seg button{background:#222;color:#ddd;border:0;padding:7px 12px;font:inherit;cursor:pointer}.seg button.on{background:#f0a040;color:#111;font-weight:700}
+main{flex:1;display:flex;min-height:0}#stage{flex:1;position:relative}canvas{display:block}
+aside{width:340px;overflow:auto;padding:12px;background:#181818;border-left:1px solid #333;font-size:14px;line-height:1.6}
+.card{background:#222;border:1px solid #333;border-radius:10px;padding:10px;margin-bottom:10px}.card h3{margin:0 0 6px;font-size:14px;color:#f0a040}
+label{display:block;cursor:pointer}table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px solid #333}td:last-child{text-align:right;font-weight:700;color:#f0a040}
+.note{color:#aaa;font-size:12px}
+@media(max-width:800px){main{flex-direction:column}aside{width:100%;height:42%}}
+</style></head><body>
+<header><h1>🏠 ডাইনিং স্পেস · ৩D ম্যাপ</h1>
+<div class="seg" id="views"><button data-v="orbit" class="on">৩D ঘুরিয়ে দেখুন</button><button data-v="top">উপর থেকে</button><button data-v="in">ঢুকে ভেতরে</button><button data-v="west">অফিস দিক</button><button data-v="east">বেডরুম দিক</button></div></header>
+<main><div id="stage"></div><aside>
+<div class="card"><h3>দেখানোর অপশন</h3>
+<label><input type="checkbox" id="cCeil"> ছাদ ও বিম দেখাও</label>
+<label><input type="checkbox" id="cBeam" checked> ছাদের বিম/লিন্টন (আন্দাজ)</label>
+<label><input type="checkbox" id="cSkirt" checked> ৫″ স্কার্টিং টাইলস</label>
+<label><input type="checkbox" id="cLab" checked> মাপের লেবেল</label>
+<label><input type="checkbox" id="cGlass"> দেয়াল আধা-স্বচ্ছ</label>
+<label><input type="checkbox" id="cGrid" checked> ২০″ মেঝের টাইল দাগ</label></div>
+<div class="card"><h3>এলাকা ও হিসাব</h3><table id="areas"></table><div class="note">ঘরের ভেতরের মাপ থেকে হিসাব। দেয়াল ৯″ পুরু আর ছাদ ৯.৫ ফিট ধরা (আন্দাজ)।</div></div>
+<div class="card"><h3>দেয়াল ও দরজা</h3><table id="walls"></table></div>
+<div class="card"><h3>আন্দাজ করা জায়গা (ঠিক করে দেবেন)</h3><div class="note" id="guess"></div></div>
+</aside></main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="map.js"></script></body></html>
