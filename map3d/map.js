@@ -16,9 +16,9 @@
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15161a);
   const cam = new THREE.PerspectiveCamera(45, 1, 1, 6000);
   const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
-  scene.add(new THREE.HemisphereLight(0xfff6ea, 0x7a7468, 0.35));
+  const hemi = new THREE.HemisphereLight(0xfff6ea, 0x7a7468, 0.35); scene.add(hemi); const roomPts = [];
   const sun = new THREE.DirectionalLight(0xfff1dd, 0.75); sun.position.set(-150, 520, 380); sun.target.position.set(162, 0, 80); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -260; sc.right = 260; sc.top = 220; sc.bottom = -220; sc.near = 50; sc.far = 1400; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; scene.add(sun, sun.target);
-  [[70, 0.18], [162, 0.18], [255, 0.18]].forEach(([x, i]) => { const l = new THREE.PointLight(0xfff0dc, i, 260, 1.6); l.position.set(x, H - 12, 78); scene.add(l); });
+  [[70, 0.18], [162, 0.18], [255, 0.18]].forEach(([x, i]) => { const l = new THREE.PointLight(0xfff0dc, i, 260, 1.6); l.position.set(x, H - 12, 78); scene.add(l); roomPts.push(l); });
   const mk = (c, r = 0.8, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r }, o));
   const nc = document.createElement('canvas'); nc.width = nc.height = 128; const ng = nc.getContext('2d'); ng.fillStyle = '#ebe6dc'; ng.fillRect(0, 0, 128, 128); for (let i = 0; i < 1800; i++) { const v = 200 + Math.random() * 40; ng.fillStyle = `rgba(${v},${v - 4},${v - 12},.35)`; ng.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
   const wt = new THREE.CanvasTexture(nc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(0.03, 0.03); wt.encoding = THREE.sRGBEncoding;
@@ -96,11 +96,11 @@
   $('guess').innerHTML = '✔ ডান দেয়াল ১৪৩″ = ৩৬ + ১০৭<br>✔ বাম দেয়াল ১৬১″ = ৭৯ + ৩৬ + ১০ + ৩৬ (থাইয়ের পাশ ১৮″ বেশি)<br>✔ ওয়াশরুম: পূর্ব দিক ৩৩″, থাই দিক ৬৫″ (১৪″ বাইরে)<br>✔ কিচেন দরজা ওয়াশরুমের গা ঘেঁষে (ফাঁক ~৪″)<br>✔ উপরের দেয়াল সোজা: ৭৭+২৯+৪২+২১+১২+২১+৯৮ = ৩০০″ (২৪″ থেকে শুরু)<br>• ১১০″ দেয়াল আঁকায় ৯৮″ (খাঁজ ১২″ বাদ দিয়ে মেলাতে)<br>• ছাদের বিম সব দেয়ালের ওপর ১২″ গভীর, ওয়াশরুম ঘিরেও (ছবি দেখে আন্দাজ)<br>• ওয়াশরুমের বেসিন, আয়না, দরজার জায়গা আন্দাজ<br>• খাঁজ ১২″ × ১৬″ আন্দাজ';
 
   // ===== স্টুডিও লেয়ার =====
-  const studioG = new THREE.Group(); scene.add(studioG);
+  const studioG = new THREE.Group(); scene.add(studioG); const sLabG = new THREE.Group(); studioG.add(sLabG);
   function sLab(txt, x, y, z, col = '#fff', bg = 'rgba(20,20,20,.85)') {
     const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; const w = g.measureText(txt).width + 24; c.width = w; c.height = 52;
     g.font = 'bold 34px "Noto Sans Bengali",sans-serif'; g.fillStyle = bg; g.fillRect(0, 0, w, 52); g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(txt, 12, 27);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(w * 0.19, 52 * 0.19, 1); s.position.set(x, y, z); s.renderOrder = 11; studioG.add(s);
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(w * 0.19, 52 * 0.19, 1); s.position.set(x, y, z); s.renderOrder = 11; sLabG.add(s);
   }
   function pleat(c1, c2) { const c = document.createElement('canvas'); c.width = 256; c.height = 8; const g = c.getContext('2d'); for (let i = 0; i < 16; i++) { const gr = g.createLinearGradient(i * 16, 0, i * 16 + 16, 0); gr.addColorStop(0, c1); gr.addColorStop(0.5, c2); gr.addColorStop(1, c1); g.fillStyle = gr; g.fillRect(i * 16, 0, 16, 8); } const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; return tx; }
   // ১) ব্যাকড্রপ পর্দা — পূর্ব দেয়াল (বেডরুম দরজার পরের ১০৭″ খালি দেয়াল)
@@ -118,25 +118,105 @@
   // ৪) ক্যামেরা জায়গা (লেন্স অনুযায়ী)
   [['৫০mm ফুল-বডি', 175, 0xff4d4d], ['৮৫mm কোমর-থেকে-উপর', 166, 0x4da6ff], ['১৬mm ফুল-বডি', 77, 0x55d96a]].forEach(([n, d, col], i) => {
     const x = SX - d, z = SZ + (i - 1) * 0; const g = new THREE.Group(); g.position.set(x, 48, z + (i - 1) * 14);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 5), mk(0x111111, 0.5)); const l = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 5, 14), mk(col, 0.4)); l.rotation.z = Math.PI / 2; l.position.x = 5.5; g.add(b, l); studioG.add(g);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 48, 6), mk(0x333333, 0.5)); st.position.set(x, 24, z + (i - 1) * 14); studioG.add(st);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(7, 5, 5), mk(0x111111, 0.5)); const l = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 5, 14), mk(col, 0.4)); l.rotation.z = Math.PI / 2; l.position.x = 5.5; g.add(b, l); g.userData.cm = true; studioG.add(g);
+    const st = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 48, 6), mk(0x333333, 0.5)); st.position.set(x, 24, z + (i - 1) * 14); st.userData.cm = true; studioG.add(st);
     const pts = [new THREE.Vector3(x, 0.6, z + (i - 1) * 14), new THREE.Vector3(SX, 0.6, SZ)]; studioG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: col })));
     sLab(n + ' · ' + (d / 12).toFixed(1) + ' ফিট', x, 66 - i * 0, z + (i - 1) * 14, '#fff', 'rgba(' + [[160, 30, 30], [20, 90, 170], [20, 120, 50]][i] + ',.92)');
   });
-  // ৫) ছাদের ব্যাটেন লাইট (৪ ফিট)
-  const mLed = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d0, emissiveIntensity: 1.4 });
-  [['সামনে ৬০W', 232, 55], ['সামনে ৬০W', 232, 124], ['ব্যাকড্রপ ৪০W', 311, 50], ['ব্যাকড্রপ ৪০W', 311, 129], ['রিম ৪০W', 297, 89.5]].forEach(([n, x, z]) => {
-    box(3, 2.5, 46, mLed, x, H - 1.3, z, 0, studioG); sLab(n, x, H - 14, z, '#222', 'rgba(255,235,150,.95)');
-    const p = new THREE.PointLight(0xfff2d8, 0.12, 200); p.position.set(x, H - 6, z); studioG.add(p);
+
+  // ===== লাইট সিস্টেম (প্রতিটা আলাদা সুইচ) =====
+  const mFix = (on) => new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d0, emissiveIntensity: on ? 1.5 : 0 });
+  const LIGHTS = [
+    { id: 'key', n: 'কী লাইট — ফোকাস/সফটবক্স (কিনব)', p: [205, 66, 52], t: [285, 40, 89.5], I: 0.85, a: 0.42, c: 0xfff4e6, st: true, sh: true },
+    { id: 'fill', n: 'ফিল — সাদা ফোমবোর্ড রিফ্লেক্টর', p: [205, 42, 128], t: [285, 40, 89.5], I: 0.3, a: 0.5, c: 0xffffff, st: true, board: true },
+    { id: 'f1', n: 'ছাদ সামনে ৬০W (১)', p: [232, H - 1.3, 55], t: [285, 40, 89.5], I: 0.55, a: 0.6 },
+    { id: 'f2', n: 'ছাদ সামনে ৬০W (২)', p: [232, H - 1.3, 124], t: [285, 40, 89.5], I: 0.55, a: 0.6 },
+    { id: 'b1', n: 'ছাদ ব্যাকড্রপ ৪০W (১)', p: [311, H - 1.3, 50], t: [322, 50, 50], I: 0.7, a: 0.85 },
+    { id: 'b2', n: 'ছাদ ব্যাকড্রপ ৪০W (২)', p: [311, H - 1.3, 129], t: [322, 50, 129], I: 0.7, a: 0.85 },
+    { id: 'rim', n: 'ছাদ রিম ৪০W (মডেলের পেছনে)', p: [297, H - 1.3, 89.5], t: [284, 62, 89.5], I: 0.6, a: 0.45 },
+    { id: 'win', n: 'থাই জানালার দিনের আলো (পর্দা খোলা)', p: [60, 70, 157], t: [55, 25, 125], I: 0.9, a: 1.0, c: 0xeaf2ff, win: true },
+    { id: 'rack', n: 'র‍্যাক লাইট ৪০W', p: [62, H - 1.3, 40], t: [62, 36, 4], I: 0.7, a: 0.7 }
+  ];
+  const lightsUI = $('lightsList');
+  LIGHTS.forEach((L) => {
+    L.on = true;
+    const sp = new THREE.SpotLight(L.c || 0xfff2d8, L.I, 0, L.a, 0.6, 1); sp.position.set(...L.p); sp.target.position.set(...L.t); studioG.add(sp, sp.target);
+    if (L.sh) { sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.camera.near = 10; sp.shadow.camera.far = 300; sp.shadow.bias = -0.0008; }
+    L.sp = sp;
+    let fx;
+    if (L.board) fx = box(34, 44, 1.5, mk(0xffffff, 0.6), ...L.p.map((v, i) => (i === 1 ? 40 : v)), 0.5, studioG);
+    else if (L.st) { fx = box(26, 26, 8, mFix(true), ...L.p, Math.atan2(L.t[0] - L.p[0], L.t[2] - L.p[2]) - Math.PI / 2 + Math.PI / 2, studioG); fx.rotation.y = Math.atan2(L.t[0] - L.p[0], L.t[2] - L.p[2]); box(1.4, L.p[1] - 8, 1.4, mk(0x222222, 0.5), L.p[0], (L.p[1] - 8) / 2, L.p[2], 0, studioG).castShadow = false; }
+    else if (L.win) { fx = null; }
+    else fx = box(3, 2.5, 46, mFix(true), ...L.p, 0, studioG);
+    if (fx) { fx.castShadow = false; L.fx = fx; }
+    sLab((L.board ? '🪞 ' : '💡 ') + L.n.split(' —')[0].split(' (')[0], L.p[0], Math.min(L.p[1] + 14, H - 8), L.p[2] + (L.board ? 0 : 0), '#222', 'rgba(255,235,150,.95)');
+    const lb = document.createElement('label'); lb.innerHTML = '<input type="checkbox" checked data-l="' + L.id + '"> ' + L.n; lightsUI.appendChild(lb);
+    L.cb = lb.firstChild;
+    L.cb.onchange = () => setLight(L, L.cb.checked);
   });
-  // ৬) ক্যামেরার পেছনের ফাঁকা জায়গা
-  sLab('পেছনে ফাঁকা: আসবাব/সরঞ্জাম', 70, 20, 70, '#fff', 'rgba(60,60,60,.85)');
+  function setLight(L, on) { L.on = on; L.cb.checked = on; L.sp.visible = on; if (L.fx && L.fx.material.emissive && !L.board) L.fx.material.emissiveIntensity = on ? 1.5 : 0; }
+  window.setLights = (ids) => LIGHTS.forEach((L) => setLight(L, ids === 'all' ? true : ids === 'none' ? false : ids.indexOf(L.id) >= 0));
+  const CEIL = ['f1', 'f2', 'b1', 'b2', 'rim', 'rack'];
+  document.querySelectorAll('#lightPresets button').forEach((b) => b.onclick = () => {
+    const m = b.dataset.p; $('cShoot').checked = true; shoot();
+    if (m === 'all') setLights('all'); else if (m === 'none') setLights('none');
+    else if (m === 'noceil') setLights(LIGHTS.filter((L) => CEIL.indexOf(L.id) < 0).map((L) => L.id));
+    else if (m === 'ceilonly') setLights(CEIL);
+    else if (m === 'recommend') setLights(['key', 'fill', 'b1', 'b2', 'rim', 'win']);
+  });
+  // শুটিং মোড: ঘরের সাধারণ আলো নিভিয়ে শুধু স্টুডিও লাইট
+  function shoot() { const on = $('cShoot').checked; hemi.intensity = on ? 0.2 : 0.35; sun.intensity = on ? 0 : 0.75; roomPts.forEach((p) => p.intensity = on ? 0 : 0.18); renderer.toneMappingExposure = on ? 1.05 : 0.72; }
+  $('cShoot').onchange = shoot;
+
+  // ===== মডেল, প্রপস, স্টেশন =====
+  const propsG = new THREE.Group(); studioG.add(propsG);
+  const MODELS = [];
+  function model(x, z) { const m = mk(0xc9a9a6, 0.85); const b = new THREE.Mesh(new THREE.CylinderGeometry(8, 11, 54, 20), m); b.position.set(x, 27, z); const h = new THREE.Mesh(new THREE.SphereGeometry(6.5, 20, 16), m); h.position.set(x, 60.5, z); b.castShadow = h.castShadow = true; const g = new THREE.Group(); g.add(b, h); studioG.add(g); MODELS.push(g); }
+  scene.remove; studioG.remove(body, head, ring); model(285, 89.5); model(262, 44); model(292, 112);
+  [[285, 89.5], [262, 44], [292, 112]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.RingGeometry(14, 18, 40), new THREE.MeshBasicMaterial({ color: 0xff7a00, side: THREE.DoubleSide })); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.4, z); studioG.add(r); });
+  // S3 কর্নারের দ্বিতীয় পর্দা (কিচেন দেয়ালে)
+  box(107, 108, 1.5, new THREE.MeshStandardMaterial({ map: pleat('#e6dccb', '#f7f1e6'), roughness: 0.95 }), 268.5, 54, 141.3, 0, studioG);
+  // S2 আয়না (উত্তর দেয়ালে ঠেস দিয়ে)
+  box(27, 69, 1.6, mk(0x7a5230, 0.6), 262, 38, 1.7, 0, studioG); box(22, 64, 0.5, mk(0xcfe3ec, 0.05, { metalness: 0.2, emissive: 0x28363c }), 262, 38, 2.7, 0, studioG);
+  // S4 টেবিল + প্রোডাক্ট
+  box(48, 1.6, 26, mk(0x9b7650, 0.7), 55, 30, 125, 0, propsG); [[-21, -10], [21, -10], [-21, 10], [21, 10]].forEach(([dx, dz]) => box(2, 30, 2, mk(0x5a4330, 0.7), 55 + dx, 15, 125 + dz, 0, propsG));
+  box(18, 2.5, 14, mk(0xd9c3d0, 0.9), 48, 32, 125, 0.3, propsG); box(14, 2, 12, mk(0x3a3a46, 0.9), 62, 32, 126, -0.2, propsG);
+  // S5 কাপড়ের র‍্যাক (উত্তর দেয়ালে)
+  box(64, 1.4, 1.4, mk(0xb0b0b0, 0.3, { metalness: 0.8 }), 62, 68, 12, 0, propsG); [-30, 30].forEach((d) => box(1.4, 68, 1.4, mk(0xb0b0b0, 0.3, { metalness: 0.8 }), 62 + d, 34, 12, 0, propsG));
+  [0xb98a8a, 0x2f3a55, 0x7b8f7a, 0x6b5b73, 0xc8b79a, 0x222222].forEach((c, i) => box(5, 44, 14, mk(c, 0.9), 40 + i * 8.5, 44, 12, 0, propsG));
+  // ব্যাকগ্রাউন্ড প্রপস (ব্যাকড্রপের পাশে)
+  box(70, 0.6, 70, mk(0xd8c9ae, 1), 285, 0.4, 89.5, 0, propsG);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(7, 5, 12, 14), mk(0xa0603c, 0.8)); pot.position.set(308, 6, 150 - 100 + 0); pot.position.set(308, 6, 50); propsG.add(pot);
+  [[0, 20, 0, 9], [4, 30, 2, 8], [-4, 28, -2, 8]].forEach(([dx, y, dz, r]) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mk(0x3f7d3f, 0.9)); s.position.set(308 + dx, 12 + y, 50 + dz); s.castShadow = true; propsG.add(s); });
+  box(1.5, 36, 24, mk(0xefe6d4, 0.9), 318, 42, 120, 0, propsG).visible = false;
+  sLab('S2 আয়না', 262, 80, 8, '#fff', 'rgba(150,60,150,.92)'); sLab('S3 কর্নার', 300, 80, 125, '#fff', 'rgba(20,120,120,.92)'); sLab('S4 টেবিল (জানালার আলো)', 55, 48, 125, '#fff', 'rgba(150,100,20,.92)'); sLab('S5 র‍্যাক', 62, 78, 12, '#fff', 'rgba(90,90,160,.92)');
+  $('cProps').onchange = () => { propsG.visible = $('cProps').checked; };
+
+  const ST = [
+    { m: 0, n: 'S1 ব্যাকড্রপ · ফুল-বডি (50mm)', mm: 50, cam: [110, 52, 89.5], tgt: [285, 36, 89.5], d: 'হিজাব/নিকাব পরা মডেল পুরো দেহ। ক্যামেরা ১৪.৬ ফিট দূরে, ট্রাইপডে বুকের উচ্চতায়।' },
+    { m: 0, n: 'S1 ব্যাকড্রপ · কোমর-থেকে-উপর (85mm)', mm: 85, cam: [119, 52, 89.5], tgt: [285, 50, 89.5], d: 'ফ্যাব্রিকের টেক্সচার/ডিটেইল ক্লোজ। ১৩.৮ ফিট দূরে। ব্যাকগ্রাউন্ড সুন্দর ঝাপসা হয়।' },
+    { m: 0, n: 'S1 ব্যাকড্রপ · ফুল-বডি (16mm)', mm: 16, cam: [208, 52, 89.5], tgt: [285, 36, 89.5], d: 'জায়গা কম হলে। ৬.৪ ফিটে ফুল-বডি, তবে প্রান্তে বিকৃতি, তাই মডেল মাঝখানে রাখুন।' },
+    { m: 1, n: 'S2 আয়না শট (50mm)', mm: 50, cam: [232, 52, 104], tgt: [262, 46, 28], d: 'আয়না উত্তর দেয়ালে ঠেস দেওয়া, মডেল আয়নার ৪০″ সামনে। ক্যামেরা পাশ থেকে ৪৫° কোণে, তাহলে ক্যামেরা আয়নায় ধরা পড়বে না।' },
+    { m: 2, n: 'S3 কর্নার শট (50mm)', mm: 50, cam: [160, 52, 30], tgt: [292, 40, 112], d: 'দুই পর্দার কোণে মডেল, ক্যামেরা ১২.৯ ফিট দূরে বিপরীত কোণ থেকে কোনাকুনি, ফুল-বডি। গভীরতা বেশি লাগে, প্রিমিয়াম দেখায়।' },
+    { m: -1, n: 'S4 টেবিল · প্রোডাক্ট ক্লোজ (50mm)', mm: 50, cam: [117, 46, 125], tgt: [55, 32, 125], d: 'ভাঁজ করা হিজাব/স্কার্ফ টেবিলে। জানালার নরম দিনের আলো পাশ থেকে। ফোমবোর্ড দিয়ে অন্য পাশে ফিল।' },
+    { m: -1, n: 'S5 কাপড়ের র‍্যাক (16mm)', mm: 16, cam: [62, 52, 60], tgt: [62, 36, 8], d: 'র‍্যাকে ঝোলানো কালেকশন। সাদা দেয়ালে ৫ রঙের হ্যাঙ্গার সাজালে সুন্দর দেখায়।' }
+  ];
+  const stUI = $('stList');
+  ST.forEach((s) => { const el = document.createElement('div'); el.className = 'st'; el.innerHTML = '<b>' + s.n + '</b><div class="note">' + s.d + '</div>'; const bt = document.createElement('button'); bt.textContent = '📷 এই ক্যামেরা থেকে দেখুন'; bt.onclick = () => pov(s); el.appendChild(bt); stUI.appendChild(el); });
+  function pov(s) {
+    $('cShoot').checked = true; shoot(); $('cStudio').checked = true; $('cCeil').checked = true; $('cLab').checked = false; apply();
+    studioG.children.forEach((o) => { if (o.userData.cm) o.visible = false; }); MODELS.forEach((g, i) => g.visible = i === s.m);
+    cam.position.set(...s.cam); ctl.target.set(...s.tgt); cam.fov = (2 * Math.atan(18 / (s.mm * 1.5)) * 180) / Math.PI; cam.updateProjectionMatrix(); ctl.update();
+    const f = $('frame'); f.style.display = 'block'; const h = stage.clientHeight; f.firstElementChild.style.width = (h * 9 / 16) + 'px'; f.firstElementChild.style.height = h + 'px'; $('frameT').textContent = '📷 ' + s.n + ' · ৯:১৬ ফ্রেম';
+    document.querySelectorAll('#views button').forEach((b) => b.classList.remove('on'));
+  }
+  window.__pov = (i) => pov(ST[i]);
   window.__studio = studioG;
   // ভিউ
   const V = { studio: [[200, 430, 330], [190, 0, 70]], orbit: [[-190, 340, 360], [162, 0, 80]], top: [[162, 540, 82], [162, 0, 81.6]], in: [[151, 64, 8], [162, 44, 130]], west: [[250, 70, 90], [0, 50, 70]], east: [[60, 70, 70], [324, 50, 60]] };
   let cur = 'orbit';
-  function setView(v) { cur = v; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v !== 'top' && v !== 'studio'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
-  function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; studioG.visible = $('cStudio').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
+  function setView(v) { cur = v; studioG.children.forEach((o) => { if (o.userData.cm) o.visible = true; }); MODELS.forEach((g) => g.visible = true); $('frame').style.display = 'none'; const [p, t] = V[v]; cam.position.set(...p); ctl.target.set(...t); cam.fov = v === 'in' ? 70 : 45; cam.updateProjectionMatrix(); ctl.update(); $('cCeil').checked = v !== 'top' && v !== 'studio'; apply(); document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+  function apply() { ceilG.visible = $('cCeil').checked; ceilG.children.forEach((c, i) => { if (i > 0) c.visible = $('cBeam').checked; }); skirtG.visible = $('cSkirt').checked; labG.visible = sLabG.visible = $('cLab').checked; gridG.visible = $('cGrid').checked; studioG.visible = $('cStudio').checked; const g = $('cGlass').checked; walls.forEach((b) => { b.material = b.material.clone(); b.material.transparent = g; b.material.opacity = g ? 0.25 : 1; b.material.depthWrite = !g; }); }
   document.querySelectorAll('#views button').forEach((b) => b.onclick = () => setView(b.dataset.v));
   ['cCeil', 'cBeam', 'cSkirt', 'cLab', 'cGlass', 'cGrid', 'cStudio'].forEach((i) => $(i).onchange = apply);
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
