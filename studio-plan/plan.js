@@ -18,7 +18,7 @@
     { n: 'FX30 + 24mm (≈36mm eq)', eq: 36, ap: 0.8, mm: 24 }, { n: 'FX30 + 35mm (≈52mm eq)', eq: 52, ap: 0.8, mm: 35 },
     { n: 'FX30 + 50mm (≈75mm eq)', eq: 75, ap: 0.8, mm: 50 }, { n: 'FX30 + 85mm (≈127mm eq)', eq: 127, ap: 0.8, mm: 85 },
   ];
-  const state = { mode: 'after', st: 1, view: 'over', dev: 5, ori: 'v', frame: 'full', cine: true, win: 'sheer', black: false, guides: true, labels: true, wt: 7 };
+  const state = { mode: 'after', st: 1, view: 'over', dev: 5, ori: 'v', frame: 'full', cine: true, win: 'sheer', black: false, guides: true, labels: true, wt: 7, ceil: true, only: false };
   DEV.forEach((d, i) => { const o = document.createElement('option'); o.value = i; o.textContent = d.n; $('dev').appendChild(o); }); $('dev').value = state.dev;
 
   /* ---------- helpers ---------- */
@@ -167,6 +167,7 @@
     const sheer = state.win === 'sheer'; let shadowDone = false;
     s.light.forEach((c) => {
       const [k, ang, dist, y, I, abs, onlyDark] = c; if (onlyDark && sheer) return;
+      if (state.only && k !== 'lamp' && k !== 'board') return;
       let P;
       if (k === 'ring') { P = camState.pos.clone().add(new THREE.Vector3(0, 0.2, 0)).addScaledVector(dirN, 0.6); }
       else if (abs) P = new THREE.Vector3(...abs); else P = M.clone().addScaledVector(rot(dirN, ang), dist).setY(y);
@@ -183,6 +184,27 @@
     });
     // window as light
     winLights.forEach((l) => (l.visible = sheer && state.mode === 'after'));
+    buildCeil(s, M, dirN, aim);
+  }
+  // ছাদের ব্যাটেন লাইট: ৬০W×২ সামনে, ৪০W×২ ব্যাকড্রপে, ৪০W×১ রিম
+  function buildCeil(s, M, dirN, aim) {
+    const info = $('ceilInfo'); if (!state.ceil) { info.innerHTML = 'সিলিং ব্যাটেন বন্ধ'; return; }
+    const perp = new THREE.Vector3(-dirN.z, 0, dirN.x), Y = H - 0.14, bg = M.clone().addScaledVector(dirN, -s.bgGap);
+    const bgAim = bg.clone().setY(4.4);
+    const L = [
+      ['f', 60, M.clone().addScaledVector(dirN, 3.2).addScaledVector(perp, 1.9), aim, 0.5, perp],
+      ['f', 60, M.clone().addScaledVector(dirN, 3.2).addScaledVector(perp, -1.9), aim, 0.5, perp],
+      ['b', 40, bg.clone().addScaledVector(dirN, 2.2).addScaledVector(perp, 2.3), bgAim.clone().addScaledVector(perp, 1.2), 0.4, perp],
+      ['b', 40, bg.clone().addScaledVector(dirN, 2.2).addScaledVector(perp, -2.3), bgAim.clone().addScaledVector(perp, -1.2), 0.4, perp],
+      ['r', 40, M.clone().addScaledVector(dirN, -1.6).addScaledVector(perp, 2.4), aim.clone().setY(4.6), 0.4, dirN]
+    ];
+    L.forEach(([k, w, P, T, I, ax]) => {
+      P.y = Y; const th = Math.atan2(-ax.z, ax.x);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 0.3), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, emissive: k === 'r' ? 0xcfe0ff : 0xfff6e6, emissiveIntensity: 0.9 }));
+      body.position.copy(P); body.rotation.y = th; rig.add(body);
+      const sp = new THREE.SpotLight(k === 'r' ? 0xe4edff : 0xfff3e2, I, 30, k === 'f' ? 0.75 : 0.9, 0.95, 1.2); sp.position.copy(P); sp.target.position.copy(T); scene.add(sp, sp.target); rigLights.push(sp);
+    });
+    info.innerHTML = '<b>ছাদের ব্যাটেন (এই স্টেশনের জন্য)</b><br>• ৬০W ×২: মডেলের সামনে ৩.২ ফিট, দুই পাশে ১.৯ ফিট করে। মুখের মূল আলো<br>• ৪০W ×২: ব্যাকড্রপের ২.২ ফিট সামনে, পর্দায় সমান আলো<br>• ৪০W ×১: মডেলের পেছনে-পাশে, কাঁধ/চুলের রিম আলো<br>• ব্যাটেন ৪ ফিট ধরা, মডেলের দিকে লম্বালম্বি নয়, পাশাপাশি।';
   }
   const winLights = [new THREE.PointLight(0xdfeaff, 1.6, 18, 1.3), new THREE.PointLight(0xdfeaff, 1.6, 18, 1.3)];
   winLights[0].position.set(2.5, 5, -1.5); winLights[1].position.set(5.8, 5, -1.5); winLights.forEach((l) => scene.add(l));
@@ -328,6 +350,8 @@
   $('wt').addEventListener('input', (e) => { state.wt = +e.target.value; rebuildAll(); });
   $('cine').addEventListener('change', (e) => (state.cine = e.target.checked));
   $('outfit').addEventListener('change', (e) => { state.black = e.target.checked; applyMode(); });
+  $('ceilCk').addEventListener('change', (e) => { state.ceil = e.target.checked; refresh(); });
+  $('onlyCk').addEventListener('change', (e) => { state.only = e.target.checked; refresh(); });
   $('lights').addEventListener('change', (e) => { state.guides = e.target.checked; applyMode(); });
   $('lbls').addEventListener('change', (e) => { state.labels = e.target.checked; });
 
