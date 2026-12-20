@@ -328,6 +328,6 @@
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   window.addEventListener('resize', resize); resize(); setView('orbit');
   (function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
-  scene.traverse((o) => { const m = o.material; if (m && (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isLineBasicMaterial)) m.toneMapped = false; });
+  scene.traverse((o) => { const m = o.material; if (m && (m.isMeshBasicMaterial || m.isSpriteMaterial || m.isLineBasicMaterial)) m.toneMapped = false, m.needsUpdate = true; });
   refresh(); window.__refresh = refresh; window.__map = { setView, apply, cam, ctl, scene };
 })();
